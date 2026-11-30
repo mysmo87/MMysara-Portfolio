@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "generate:map": "node scripts/generate-world-map.mjs"
+    "generate:map": "node scripts/generate-world-map.mjs",
+    "news:snapshot": "tsx scripts/news-snapshot.mts",
+    "build:static": "node scripts/build-static.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -33,6 +35,7 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "topojson-client": "^3.1.0",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2",
     "world-atlas": "^2.0.2"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AdvisorContext, AdvisorStatus, ChatMessage } from "@/lib/advisor-types";
+import { isStaticDeployment } from "@/lib/deployment";
 import { Icon } from "@/components/ui/Icon";
 
 interface AdvisorChatProps {
@@ -11,6 +12,13 @@ interface AdvisorChatProps {
   suggestions?: string[];
   autoFocus?: boolean;
 }
+
+const STATIC_STATUS: AdvisorStatus = {
+  mode: "prototype",
+  reason: "static_deployment",
+  knowledge: { approved: 0, total: 0, draftIncluded: false },
+  limits: { maxMessageChars: 1000, maxHistory: 12 },
+};
 
 const DEFAULT_SUGGESTIONS = [
   "What is the advisory philosophy?",
@@ -51,9 +59,11 @@ function FormattedText({ text }: { text: string }) {
 
 function PrototypeNotice({ status }: { status: AdvisorStatus | null }) {
   const reason =
-    status?.reason === "no_approved_knowledge"
-      ? "A provider is configured, but no knowledge has been approved for the advisor yet."
-      : "No AI provider is connected in this environment.";
+    status?.reason === "static_deployment"
+      ? "This preview is hosted as a static site, which cannot run the assistant securely. It will be activated on a server deployment."
+      : status?.reason === "no_approved_knowledge"
+        ? "A provider is configured, but no knowledge has been approved for the advisor yet."
+        : "No AI provider is connected in this environment.";
   return (
     <div className="rounded-xl border border-gold/25 bg-navy/40 p-5">
       <p className="kicker mb-3">Prototype</p>
@@ -91,6 +101,14 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
 
   useEffect(() => {
     let cancelled = false;
+    if (isStaticDeployment) {
+      queueMicrotask(() => {
+        if (!cancelled) setStatus(STATIC_STATUS);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     fetch("/api/advisor", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((s: AdvisorStatus) => !cancelled && setStatus(s))

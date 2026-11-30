@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { newsEndpoint } from "@/lib/deployment";
 import type { NewsFeedResponse, NewsItem } from "@/lib/news-types";
 
 const PIXELS_PER_SECOND = 42;
@@ -83,7 +84,7 @@ export function NewsTicker() {
     const load = async () => {
       let next = FALLBACK_RETRY_SECONDS;
       try {
-        const res = await fetch("/api/news", { cache: "no-store" });
+        const res = await fetch(newsEndpoint, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const json = (await res.json()) as NewsFeedResponse;
         if (cancelled) return;
@@ -189,7 +190,7 @@ export function NewsTicker() {
           Intelligence News
         </div>
         {status === "cached" && updated && (
-          <span className="hidden shrink-0 text-[11px] text-muted lg:inline">Cached · updated {updated}</span>
+          <span className="hidden shrink-0 text-[11px] text-muted lg:inline">Updated {updated}</span>
         )}
         <div className="flex h-full min-w-0 flex-1 items-center">{body}</div>
       </div>

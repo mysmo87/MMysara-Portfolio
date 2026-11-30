@@ -1,0 +1,4 @@
+# Crawling is disabled until public content is approved.
+# When indexing is approved, change "Disallow: /" to "Allow: /" and set SITE_INDEXABLE=true.
+User-agent: *
+Disallow: /

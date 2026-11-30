@@ -45,3 +45,7 @@ next-env.d.ts
 
 # keep the example environment file
 !.env.example
+
+# generated for static deployments
+/public/news-snapshot.json
+/.api-routes-parked/

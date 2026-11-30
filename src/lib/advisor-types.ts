@@ -1,6 +1,6 @@
 export interface AdvisorStatus {
   mode: "live" | "prototype";
-  reason: "provider_not_configured" | "no_approved_knowledge" | null;
+  reason: "provider_not_configured" | "no_approved_knowledge" | "static_deployment" | null;
   knowledge: { approved: number; total: number; draftIncluded: boolean };
   limits: { maxMessageChars: number; maxHistory: number };
 }

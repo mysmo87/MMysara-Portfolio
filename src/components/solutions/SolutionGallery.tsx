@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { domains } from "@/content/domains";
 import type { DomainId } from "@/content/types";
@@ -20,7 +20,6 @@ export function SolutionGrid({ items }: { items: SolutionSummary[] }) {
 
 export function SolutionGallery({ items }: { items: SolutionSummary[] }) {
   const params = useSearchParams();
-  const pathname = usePathname();
   const reduce = useReducedMotion();
 
   const requested = params.get("domain");
@@ -29,7 +28,9 @@ export function SolutionGallery({ items }: { items: SolutionSummary[] }) {
   const activeDomain = domains.find((d) => d.id === active);
 
   const select = (id: DomainId | null) => {
-    const url = id ? `${pathname}?domain=${id}` : pathname;
+    // window.location keeps the deployment base path; usePathname omits it.
+    const path = window.location.pathname;
+    const url = id ? `${path}?domain=${id}` : path;
     window.history.replaceState(null, "", url);
   };
 

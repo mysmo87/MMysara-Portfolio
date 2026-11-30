@@ -96,7 +96,7 @@ See `.env.example`. All variables are read on the server; none are exposed to th
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SITE_URL` | empty | Public URL for metadata, once deployment is authorized |
-| `SITE_INDEXABLE` | `false` | Keep `false` until content is approved |
+| `SITE_INDEXABLE` | `false` | Adds `noindex` to every page while `false`. Keep `false` until content is approved, then also update `public/robots.txt` |
 | `NEWS_ENABLED` | `true` | `false` switches the ticker to its unavailable state |
 | `NEWS_REFRESH_MINUTES` | `20` | Server refresh interval (minimum 5) |
 | `NEWS_CACHE_FILE` | `news.json` | File name inside `.cache/` for last verified headlines |
@@ -150,8 +150,32 @@ Keyboard navigation throughout (menu focus trap and Escape, tab panels with arro
 stages with arrow keys), skip link, visible focus states, and reduced-motion support that disables
 background movement, ticker animation and transitions.
 
+## Deployment
+
+The site supports two deployment modes.
+
+**Static (GitHub Pages, current).** `.github/workflows/deploy-pages.yml` runs the unit tests,
+fetches a snapshot of verified headlines (`npm run news:snapshot`), builds a static export
+(`npm run build:static`) and publishes it to GitHub Pages. It runs on every push to the default
+branch, every three hours (to refresh the news snapshot) and on demand. In this mode:
+
+- the ticker shows the headlines from the latest build with their update time, or the unavailable
+  state if no feed responded;
+- the AI Advisor stays in its labeled prototype state, because a static site cannot hold a
+  provider key securely;
+- security headers from `next.config.ts` are not sent, because GitHub Pages does not support
+  custom headers;
+- pages still carry `noindex`, and `public/robots.txt` disallows crawling.
+
+To build the static site locally: `npm run news:snapshot` then
+`NEXT_PUBLIC_BASE_PATH=/MMysara-Portfolio npm run build:static` (output in `out/`).
+
+**Server (Node.js).** `npm run build` and `npm run start`, or any host that runs Next.js. This mode
+enables the live news API, the AI Advisor endpoint and the security headers.
+
 ## Known limitations
 
-- Unknown solution URLs show the not-found page but return HTTP 200 because the page is streamed.
+- In server mode, unknown solution URLs show the not-found page but return HTTP 200 because the
+  page is streamed.
 - The news feeds could not be reached from the build environment, so live parsing has been
   verified with unit tests rather than against the real feeds.

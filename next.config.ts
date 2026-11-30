@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
+// Static export for hosts without a server (GitHub Pages). See src/lib/deployment.ts.
+const isStatic = process.env.NEXT_PUBLIC_STATIC_EXPORT === "true";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+
 // Content Security Policy. The site loads no third-party scripts, fonts or
 // images at runtime: fonts are self-hosted by next/font and every external
 // call (news feeds, AI provider) runs on the server.
@@ -27,14 +31,13 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  ...(isProd
-    ? [{ key: "Content-Security-Policy", value: contentSecurityPolicy }]
-    : []),
+  ...(isProd ? [{ key: "Content-Security-Policy", value: contentSecurityPolicy }] : []),
 ];
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Partial prerendering needs a server, so static exports turn it off.
+  cacheComponents: !isStatic,
+  partialPrefetching: !isStatic,
   poweredByHeader: false,
   turbopack: {
     rules: {
@@ -44,9 +47,21 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
-  },
+  ...(isStatic
+    ? {
+        output: "export" as const,
+        basePath,
+        // API routes and their tests are not part of a static build.
+        typescript: { tsconfigPath: "tsconfig.static.json" },
+        trailingSlash: true,
+        images: { unoptimized: true },
+      }
+    : {
+        // Static hosts cannot send response headers; server deployments do.
+        async headers() {
+          return [{ source: "/:path*", headers: securityHeaders }];
+        },
+      }),
 };
 
 export default nextConfig;

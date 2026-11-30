@@ -1,0 +1,65 @@
+name: Deploy to GitHub Pages
+
+# Builds the static version of the site and publishes it to GitHub Pages.
+# The scheduled run rebuilds every three hours so the Intelligence News
+# snapshot stays current. Headlines come only from the configured feeds.
+
+on:
+  push:
+    branches: [claude/admiring-galileo-ic6yjv, main]
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Fetch Intelligence News snapshot
+        # A feed outage must not block deployment; the ticker then shows
+        # its unavailable state.
+        continue-on-error: true
+        run: npm run news:snapshot
+
+      - name: Build static site
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run build:static
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
