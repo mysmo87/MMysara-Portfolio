@@ -1,0 +1,351 @@
+@import "tailwindcss";
+
+/* --------------------------------------------------------------------------
+   Design tokens
+   -------------------------------------------------------------------------- */
+@theme {
+  --color-midnight: #080f1d;
+  --color-abyss: #050a14;
+  --color-navy: #101c30;
+  --color-navy-2: #16243c;
+  --color-gold: #dfc18a;
+  --color-gold-deep: #b9995f;
+  --color-ivory: #f5f7fa;
+  --color-silver: #aab8ca;
+  --color-muted: #8190a5;
+  --color-line: rgb(170 184 202 / 0.14);
+  --color-signal-red: #e5484d;
+  --color-signal-blue: #3e7bfa;
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --ticker-h: 44px;
+  --header-h: 96px;
+  --chrome-h: calc(var(--ticker-h) + var(--header-h));
+  color-scheme: dark;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --ticker-h: 40px;
+    --header-h: 72px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+html {
+  background: var(--color-midnight);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-midnight);
+  color: var(--color-ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(223 193 138 / 0.32);
+  color: var(--color-ivory);
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(170 184 202 / 0.25) transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Components
+   -------------------------------------------------------------------------- */
+@layer components {
+  .kicker {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+
+  .meta {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  /* Champagne gold with a soft metallic falloff, used for accent words. */
+  .text-gold-gradient {
+    background: linear-gradient(180deg, #f6e3b8 0%, #dfc18a 48%, #b8925a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Thin gold rule with a glowing centre, beneath the hero headline. */
+  .gold-rule {
+    position: relative;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      rgb(223 193 138 / 0.15) 0%,
+      rgb(223 193 138 / 0.75) 30%,
+      #f6e3b8 50%,
+      rgb(223 193 138 / 0.6) 72%,
+      transparent 100%
+    );
+  }
+
+  .gold-rule::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 140px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgb(246 227 184 / 0.7), transparent);
+    filter: blur(4px);
+  }
+
+  /* Dark glass card with a gold edge that brightens towards the bottom. */
+  .lux-card {
+    position: relative;
+    border-radius: 18px;
+    background: linear-gradient(170deg, rgb(26 40 64 / 0.5) 0%, rgb(8 15 29 / 0.72) 100%);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.04),
+      0 30px 60px -30px rgb(0 0 0 / 0.85);
+    transition:
+      transform 0.6s var(--ease-cinematic),
+      box-shadow 0.6s var(--ease-cinematic);
+  }
+
+  .lux-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      rgb(223 193 138 / 0.55) 0%,
+      rgb(223 193 138 / 0.18) 38%,
+      rgb(223 193 138 / 0.22) 70%,
+      rgb(246 227 184 / 0.95) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    transition: opacity 0.6s var(--ease-cinematic);
+  }
+
+  .lux-card::after {
+    content: "";
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    bottom: -10px;
+    height: 22px;
+    background: radial-gradient(closest-side, rgb(246 227 184 / 0.4), transparent);
+    filter: blur(6px);
+    opacity: 0.75;
+    pointer-events: none;
+    transition:
+      opacity 0.6s var(--ease-cinematic),
+      left 0.6s var(--ease-cinematic),
+      right 0.6s var(--ease-cinematic);
+  }
+
+  .lux-card:hover,
+  .lux-card:focus-visible {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 40px 70px -30px rgb(0 0 0 / 0.9),
+      0 0 40px -12px rgb(223 193 138 / 0.25);
+  }
+
+  .lux-card:hover::after,
+  .lux-card:focus-visible::after {
+    opacity: 1;
+    left: 8%;
+    right: 8%;
+  }
+
+  /* Angled gold label at the start of the news ticker. */
+  .ticker-badge {
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    background: linear-gradient(180deg, #f0d9a8 0%, #dfc18a 55%, #c9a66a 100%);
+    color: #0b1424;
+  }
+
+  .glass {
+    background: linear-gradient(
+      160deg,
+      rgb(22 36 60 / 0.55) 0%,
+      rgb(8 15 29 / 0.55) 100%
+    );
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  }
+
+  .hairline {
+    border: 1px solid var(--color-line);
+  }
+
+  .gold-hairline {
+    border: 1px solid rgb(223 193 138 / 0.3);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background: var(--color-gold);
+    color: var(--color-midnight);
+    font-size: 0.875rem;
+  }
+
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Cinematic backdrop
+   -------------------------------------------------------------------------- */
+@keyframes beacon-red {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes beacon-blue {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.2%, -0.8%, 0) scale(1.035);
+  }
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-25%);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(25%);
+    opacity: 0;
+  }
+}
+
+.anim-beacon-red {
+  animation: beacon-red 8s ease-in-out infinite;
+}
+
+.anim-beacon-blue {
+  animation: beacon-blue 8s ease-in-out infinite;
+}
+
+.anim-drift {
+  animation: drift 28s ease-in-out infinite;
+}
+
+.anim-sheen {
+  animation: sheen 16s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   News ticker
+   -------------------------------------------------------------------------- */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ticker-track {
+  animation: marquee var(--marquee-duration, 120s) linear infinite;
+}
+
+.ticker-viewport:hover .ticker-track,
+.ticker-viewport:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-viewport {
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .ticker-track {
+    animation: none !important;
+    transform: none !important;
+  }
+}

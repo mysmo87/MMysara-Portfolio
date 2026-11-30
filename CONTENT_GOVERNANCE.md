@@ -1,0 +1,39 @@
+# Content governance
+
+This is a personal, independent advisory website. Public content and the AI Advisor knowledge
+base require explicit approval before publication.
+
+## Approval workflow
+
+1. Every content item in `src/content/` has `status: "draft"` until reviewed.
+2. Review the wording against the rules below.
+3. Change `status` to `"approved"`. Approved items lose their "Draft for approval" label and
+   become available to the AI Advisor.
+4. Once everything intended for launch is approved, set `brand.showDraftLabels` to `false`
+   (optional) and, only after deployment is authorized, `SITE_INDEXABLE=true`.
+
+Solutions also carry `basis`: `"proposed"` for advisory capabilities and potential implementation
+approaches, `"demonstrated"` only for experience that has been verified and approved for
+publication.
+
+## Never include
+
+- Customer names, customer logos or confidential project information
+- Proprietary employer materials, internal architectures or customer datasets
+- Names of implementation partners or individual domain experts, or partner contact details
+- Office locations that do not exist, or any promise of resource availability
+- Unverified claims about previous projects
+- Claims of official technology partnerships, reseller agreements, certifications or endorsements
+- Implementation timelines, project costs, customer references, performance statistics or
+  complexity ratings for solutions
+
+## Before approving
+
+- Solutions are framed as proposed capabilities, not products or completed engagements.
+- Technology descriptions match current, publicly available vendor information
+  (set `verified: true` once checked).
+- Vendor logos appear only where brand guidelines permit.
+- News sources: the feed URL is official and the terms permit showing headlines with links.
+- Imagery is licensed and free of insignia, government logos, landmarks and country-specific
+  identities.
+- Nothing in `src/content/` is confidential: the AI Advisor can use anything that is approved.
