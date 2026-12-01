@@ -59,7 +59,8 @@ function key(value: string | undefined): Buffer | null {
 }
 
 export function kbConfig(env: NodeJS.ProcessEnv = process.env): KbConfig {
-  const dataDir = path.resolve(process.cwd(), env.KB_DATA_DIR || ".data/kb");
+  // Excluded from build file tracing so private data is never bundled into server output.
+  const dataDir = path.resolve(/* turbopackIgnore: true */ process.cwd(), env.KB_DATA_DIR || ".data/kb");
   const provider: DbProvider = env.KB_DATABASE_PROVIDER === "postgres" ? "postgres" : "pglite";
   const embeddingProvider = (["voyage", "openai-compatible"] as const).find((p) => p === env.KB_EMBEDDING_PROVIDER) ?? "local-hash";
   const defaultDims = embeddingProvider === "local-hash" ? 512 : 1024;

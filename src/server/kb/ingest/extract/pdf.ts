@@ -92,14 +92,31 @@ export async function extractPdf(data: Buffer): Promise<Extracted> {
     const content = await page.getTextContent();
     let text = "";
     let lastY: number | null = null;
-    for (const item of content.items as { str?: string; transform?: number[]; hasEOL?: boolean }[]) {
+    let lastH = 0;
+    // Adds line breaks only up to the number needed, so wrapped lines stay in
+    // one paragraph and a paragraph break is never doubled.
+    const ensureBreaks = (n: number) => {
+      const have = /\n*$/.exec(text)![0].length;
+      if (text && have < n) text += "\n".repeat(n - have);
+    };
+    for (const item of content.items as { str?: string; transform?: number[]; hasEOL?: boolean; height?: number }[]) {
       if (typeof item.str !== "string") continue;
       const y = item.transform?.[5] ?? null;
-      if (lastY !== null && y !== null && Math.abs(y - lastY) > 14) text += "\n\n";
-      else if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) text += "\n";
+      const h = item.height || Math.abs(item.transform?.[3] ?? 0) || lastH || 10;
+      if (item.str && lastY !== null && y !== null) {
+        // A paragraph break is a gap clearly larger than normal line spacing,
+        // or a new line in a different font size (title, heading, body).
+        const gap = Math.abs(y - lastY);
+        const sizeChange = lastH > 0 && Math.abs(h - lastH) > 1.5;
+        if (gap > Math.max(h, lastH, 6) * 1.75 || (gap > 2 && sizeChange)) ensureBreaks(2);
+        else if (gap > 2) ensureBreaks(1);
+      }
       text += item.str;
-      if (item.hasEOL) text += "\n";
-      lastY = y;
+      if (item.hasEOL) ensureBreaks(1);
+      if (item.str) {
+        lastY = y;
+        lastH = h;
+      }
     }
     pageTexts.push(text);
     for (const a of (await page.getAnnotations()) as { subtype?: string; url?: string }[]) {
