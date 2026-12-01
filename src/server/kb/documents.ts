@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { brand } from "@/content/brand";
 import { solutions } from "@/content/solutions";
 import { audit, type Actor } from "./audit";
 import { AXES, classify, EVIDENCE_TYPES, KNOWLEDGE_TYPES } from "./classify/knowledge";
@@ -25,7 +26,7 @@ import {
 } from "./rag/index-store";
 import { CATEGORIES, type EntityCategory } from "./sanitize/categories";
 import { regexCandidates } from "./sanitize/detectors";
-import { phraseRegex } from "./sanitize/dictionary";
+import { BUILTIN_ALLOW, phraseRegex } from "./sanitize/dictionary";
 import {
   applyDetections,
   assessSection,
@@ -385,7 +386,11 @@ async function documentFingerprintEntries(id: string, filename?: string): Promis
   );
   const lowercase = new Set<string>();
   for (const s of sections) lowercaseVocabulary(s.original_enc ? decryptText(s.original_enc) : s.sanitized_text, lowercase);
-  const isDistinctive = (token: string) => !lowercase.has(token.toLowerCase());
+  const allowed = await guardAllowedWords();
+  // Used in ordinary prose in this document: vocabulary, not part of a name.
+  const isVocabulary = (token: string) => lowercase.has(token.toLowerCase());
+  // Single words protected on their own must also not be on the allow-list.
+  const isDistinctive = (token: string) => !isVocabulary(token) && !allowed.has(token.toLowerCase());
   const entries: FingerprintEntry[] = [];
   for (const r of rows) {
     if (!isProtected(r.category)) continue;
@@ -396,11 +401,31 @@ async function documentFingerprintEntries(id: string, filename?: string): Promis
     // learned from the document itself (never in lower case there) are kept.
     if (r.status === "needs_decision" && words.length < 2 && !acronym && r.detector !== "learned") continue;
     // Safety net for older detections: a phrase made only of vocabulary is not a name.
-    if (r.detector !== "dictionary" && !acronym && words.every((w) => isEverydayWord(w.replace(/[^\p{L}]/gu, "")) || !isDistinctive(w))) continue;
-    entries.push({ phrase, kind: "detection", documentId: id, tokens: !STRUCTURAL_CATEGORIES.has(r.category), isDistinctive });
+    if (r.detector !== "dictionary" && !acronym && words.every((w) => isEverydayWord(w.replace(/[^\p{L}]/gu, "")) || isVocabulary(w))) continue;
+    if (allowed.has(phrase.trim().toLowerCase())) continue;
+    entries.push({ phrase, kind: "detection", documentId: id, tokens: !STRUCTURAL_CATEGORIES.has(r.category), isDistinctive, person: r.category === "person" });
   }
   entries.push({ phrase: name.replace(/\.[a-z0-9]+$/i, "").replace(/[_.-]+/g, " "), kind: "filename", documentId: id, isDistinctive });
   return entries;
+}
+
+/**
+ * Words and terms the guard never protects on their own: the allow-list
+ * (built-in and administrator terms) and the site owner's own name, which
+ * the advisor must always be able to say.
+ */
+async function guardAllowedWords(): Promise<Set<string>> {
+  const terms = [
+    ...BUILTIN_ALLOW,
+    ...(await activeDictionary()).filter((e) => e.category === "allow").flatMap((e) => [e.term, ...e.aliases]),
+    brand.name,
+  ];
+  const set = new Set<string>();
+  for (const t of terms) {
+    set.add(t.toLowerCase());
+    for (const w of t.toLowerCase().split(/\s+/)) if (w.length >= 3) set.add(w);
+  }
+  return set;
 }
 
 async function refreshDocumentFingerprints(id: string, filename?: string) {
@@ -408,7 +433,7 @@ async function refreshDocumentFingerprints(id: string, filename?: string) {
 }
 
 /** Version of the fingerprint rules; a change triggers one rebuild at start-up. */
-const FINGERPRINT_RULES = "2";
+const FINGERPRINT_RULES = "3";
 
 /** Rebuilds every fingerprint from the private store (all documents and the dictionary). */
 export async function rebuildAllFingerprints(): Promise<number> {

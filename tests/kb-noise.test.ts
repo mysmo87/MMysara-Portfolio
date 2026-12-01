@@ -115,12 +115,20 @@ describe("output guard precision", () => {
     // Words that were wrongly withheld on staging.
     const everyday =
       "Data partners use analytics and intelligence for investigation and procurement cases at the port, for example in social " +
-      "protection, emergency management and customer solutions. Crisis resilience depends on civic engagement.";
+      "protection, emergency management and customer solutions. Crisis resilience depends on civic engagement. " +
+      "Mohamed Mysara advises on Airport Digital Twin programmes; the building blocks are familiar to Daniel and Samuel.";
     const found = await guard(everyday);
     expect(found.map((f) => everyday.slice(f.start, f.end))).toEqual([]);
     for (const name of ["Valoria", "VNP", "SILVERHAWK", "Okafor", "Samuel Reyes", "PMIA", "Eastmarch", "Port Meridian Immigration Authority", "Helena Varga"]) {
       expect((await guard(`The proposal was written for ${name}.`)).length, name).toBeGreaterThan(0);
     }
+
+    // The allow-list unblocks a word everywhere, but the full name stays protected.
+    expect((await guard("They met in Meridian.")).length).toBeGreaterThan(0);
+    const { createDictionaryEntry } = await import("@/server/kb/dictionary-store");
+    await createDictionaryEntry({ term: "Meridian", category: "allow" }, actor);
+    expect(await guard("They met in Meridian.")).toHaveLength(0);
+    expect((await guard("Port Meridian Immigration Authority")).length).toBeGreaterThan(0);
 
     // "Valoria" belongs to two documents; deleting one keeps it protected.
     await docs.deleteDocument(ids["Valoria_Digital_Forensics_Notes.md"], actor);

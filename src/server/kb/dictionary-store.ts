@@ -56,8 +56,16 @@ function validate(input: DictionaryInput) {
   return { term, aliases, replacement };
 }
 
-/** Keeps output-protection fingerprints in step with the dictionary. */
-async function syncFingerprints() {
+/**
+ * Keeps output-protection fingerprints in step with the dictionary. An
+ * allow-list change can unblock words in any document, so it rebuilds all.
+ */
+async function syncFingerprints(allowListChanged = false) {
+  if (allowListChanged) {
+    const { rebuildAllFingerprints } = await import("./documents");
+    await rebuildAllFingerprints();
+    return;
+  }
   const phrases = (await activeDictionary()).filter((e) => e.category !== "allow").flatMap((e) => [e.term, ...e.aliases]);
   await replaceDictionaryFingerprints(phrases);
 }
@@ -69,7 +77,7 @@ export async function createDictionaryEntry(input: DictionaryInput, actor: Actor
     "INSERT INTO dictionary_entries (id, term_enc, aliases_enc, category, replacement, active, notes, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
     [id, encryptText(term), encryptJson(aliases), input.category, replacement, input.active ?? true, clean(input.notes ?? ""), actor.email],
   );
-  await syncFingerprints();
+  await syncFingerprints(input.category === "allow");
   await audit(actor, "dictionary.create", { type: "dictionary", id }, { category: input.category });
   return id;
 }
@@ -80,12 +88,13 @@ export async function updateDictionaryEntry(id: string, input: DictionaryInput, 
     "UPDATE dictionary_entries SET term_enc=$2, aliases_enc=$3, category=$4, replacement=$5, active=$6, notes=$7, updated_at=now() WHERE id=$1",
     [id, encryptText(term), encryptJson(aliases), input.category, replacement, input.active ?? true, clean(input.notes ?? "")],
   );
-  await syncFingerprints();
+  await syncFingerprints(true);
   await audit(actor, "dictionary.update", { type: "dictionary", id }, { category: input.category });
 }
 
 export async function deleteDictionaryEntry(id: string, actor: Actor) {
+  const [row] = await (await privateDb()).query<{ category: string }>("SELECT category FROM dictionary_entries WHERE id = $1", [id]);
   await (await privateDb()).query("DELETE FROM dictionary_entries WHERE id = $1", [id]);
-  await syncFingerprints();
+  await syncFingerprints(row?.category === "allow");
   await audit(actor, "dictionary.delete", { type: "dictionary", id });
 }

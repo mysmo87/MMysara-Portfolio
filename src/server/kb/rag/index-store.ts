@@ -87,6 +87,8 @@ export interface FingerprintEntry {
   tokens?: boolean;
   /** Extra test for single words, e.g. "never used in lower case in the source document". */
   isDistinctive?: (token: string) => boolean;
+  /** A person's name: only the surname is protected on its own, never a first name. */
+  person?: boolean;
 }
 
 /**
@@ -96,6 +98,7 @@ export interface FingerprintEntry {
  */
 const EVERYDAY = new Set(
   ("resilience resilient civic civil community communities citizen citizens society safety secure protection protective " +
+    "airport airports aviation maritime vessel vessels building buildings block blocks framework frameworks " +
     "example examples sample samples case cases solution solutions customer customers partner partners social emergency " +
     "response prevention preparedness recovery harbor harbour city cities region regional national global international " +
     "local central northern southern eastern western north south east west").split(" "),
@@ -114,7 +117,7 @@ export const isEverydayWord = (token: string) => {
  * "intelligence") is never protected on its own, or ordinary answers would
  * be blocked.
  */
-export function fingerprintVariants(original: string, options: Pick<FingerprintEntry, "tokens" | "isDistinctive"> = {}): string[] {
+export function fingerprintVariants(original: string, options: Pick<FingerprintEntry, "tokens" | "isDistinctive" | "person"> = {}): string[] {
   const n = normalizeText(original.replace(/^(the|The)\s+/, ""));
   if (!n) return [];
   const variants = new Set<string>([n]);
@@ -124,7 +127,8 @@ export function fingerprintVariants(original: string, options: Pick<FingerprintE
   );
   const words = n.split(" ");
   if (words.length < 2) return [...variants];
-  for (const token of words) {
+  for (const [i, token] of words.entries()) {
+    if (options.person && i < words.length - 1) continue;
     if (acronyms.has(token)) {
       variants.add(token);
       continue;
