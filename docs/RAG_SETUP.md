@@ -184,7 +184,8 @@ All are read on the server only.
 | `KB_EMBEDDING_URL` | empty | Endpoint for `openai-compatible` |
 | `KB_EMBEDDING_API_KEY`, `VOYAGE_API_KEY` | empty | Embedding provider key |
 | `KB_MAX_UPLOAD_MB` | `25` | Per-file limit |
-| `KB_MAX_FILES_PER_UPLOAD` | `20` | Files per upload |
+| `KB_MAX_FILES_PER_UPLOAD` | `20` | Files per upload request |
+| `KB_MAX_REQUEST_MB` | `60` | Largest upload request; reading stops as soon as it is exceeded, and the portal sends bigger selections in batches |
 | `KB_OCR_ENABLED` | `true` | OCR for scanned PDF pages |
 | `KB_OCR_LANGUAGES` | `eng+ara` | Tesseract languages |
 | `KB_OCR_MAX_PAGES` | `30` | OCR page limit per document |

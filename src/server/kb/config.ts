@@ -32,6 +32,8 @@ export interface KbConfig {
   limits: {
     maxUploadBytes: number;
     maxFilesPerUpload: number;
+    /** Largest upload request accepted; the portal splits bigger selections into batches. */
+    maxRequestBytes: number;
     maxExtractedChars: number;
   };
   ocr: { enabled: boolean; languages: string; maxPages: number };
@@ -94,6 +96,8 @@ export function kbConfig(env: NodeJS.ProcessEnv = process.env): KbConfig {
     limits: {
       maxUploadBytes: int(env.KB_MAX_UPLOAD_MB, 25, 1, 200) * 1024 * 1024,
       maxFilesPerUpload: int(env.KB_MAX_FILES_PER_UPLOAD, 20, 1, 100),
+      maxRequestBytes:
+        Math.max(int(env.KB_MAX_UPLOAD_MB, 25, 1, 200), int(env.KB_MAX_REQUEST_MB, 60, 1, 400)) * 1024 * 1024 + 1024 * 1024,
       maxExtractedChars: 2_000_000,
     },
     ocr: {

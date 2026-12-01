@@ -38,9 +38,38 @@ const CATEGORIES = {
 
 const ACCEPT = ".pdf,.docx,.pptx,.xlsx,.txt,.md";
 
+interface Limits {
+  maxUploadBytes: number;
+  maxFilesPerUpload: number;
+  maxRequestBytes: number;
+}
+
+const DEFAULT_LIMITS: Limits = { maxUploadBytes: 25 * 1048576, maxFilesPerUpload: 20, maxRequestBytes: 61 * 1048576 };
+
+/** Splits files into requests that stay under the server's size and count limits. */
+function batches(files: File[], limits: Limits): File[][] {
+  const out: File[][] = [];
+  let current: File[] = [];
+  let size = 0;
+  const overhead = 64 * 1024;
+  for (const f of files) {
+    if (current.length && (size + f.size + overhead > limits.maxRequestBytes || current.length >= limits.maxFilesPerUpload)) {
+      out.push(current);
+      current = [];
+      size = 0;
+    }
+    current.push(f);
+    size += f.size + overhead;
+  }
+  if (current.length) out.push(current);
+  return out;
+}
+
 export function DocumentsPage() {
   const { can } = useAdmin();
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [limits, setLimits] = useState<Limits>(DEFAULT_LIMITS);
+  const [progress, setProgress] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [category, setCategory] = useState("proposal");
   const [replaces, setReplaces] = useState("");
@@ -51,7 +80,16 @@ export function DocumentsPage() {
   const [filter, setFilter] = useState("all");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(() => adminFetch<{ documents: Doc[] }>("/api/admin/documents").then((d) => setDocs(d.documents)).catch((e) => setError(e.message)), []);
+  const load = useCallback(
+    () =>
+      adminFetch<{ documents: Doc[]; limits?: Limits }>("/api/admin/documents")
+        .then((d) => {
+          setDocs(d.documents);
+          if (d.limits) setLimits(d.limits);
+        })
+        .catch((e) => setError(e.message)),
+    [],
+  );
   useEffect(() => {
     load();
   }, [load]);
@@ -67,23 +105,39 @@ export function DocumentsPage() {
     setResults([]);
   };
 
+  const limitMb = Math.round(limits.maxUploadBytes / 1048576);
+  const tooLarge = files.filter((f) => f.size > limits.maxUploadBytes);
+  const sendable = files.filter((f) => f.size <= limits.maxUploadBytes);
+
   const upload = async () => {
     setBusy(true);
     setError(null);
+    const collected: UploadResult[] = tooLarge.map((f) => ({
+      filename: f.name,
+      ok: false,
+      errors: [`Not uploaded: ${formatBytes(f.size)} is over the ${limitMb} MB limit. Reduce the file size and try again.`],
+      warnings: [],
+    }));
+    const groups = batches(sendable, limits);
     try {
-      const form = new FormData();
-      files.forEach((f) => form.append("files", f));
-      form.append("category", category);
-      if (replaces && files.length === 1) form.append("replaces", replaces);
-      const r = await adminFetch<{ results: UploadResult[] }>("/api/admin/documents", { method: "POST", body: form });
-      setResults(r.results);
+      for (let i = 0; i < groups.length; i++) {
+        if (groups.length > 1) setProgress(`Uploading batch ${i + 1} of ${groups.length}`);
+        const form = new FormData();
+        groups[i].forEach((f) => form.append("files", f));
+        form.append("category", category);
+        if (replaces && files.length === 1) form.append("replaces", replaces);
+        const r = await adminFetch<{ results: UploadResult[] }>("/api/admin/documents", { method: "POST", body: form });
+        collected.push(...r.results);
+      }
       setFiles([]);
       setReplaces("");
-      load();
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      setResults(collected);
+      setProgress(null);
       setBusy(false);
+      load();
     }
   };
 
@@ -113,7 +167,9 @@ export function DocumentsPage() {
             className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition-colors ${dragging ? "border-gold bg-gold/[0.06]" : "border-line hover:border-gold/50"}`}
           >
             <p className="text-sm text-ivory">Drag and drop files here, or click to browse</p>
-            <p className="mt-1 text-xs text-muted">PDF (including scanned), DOCX, PPTX, XLSX, TXT, Markdown. Up to 20 files per upload.</p>
+            <p className="mt-1 text-xs text-muted">
+              PDF (including scanned), DOCX, PPTX, XLSX, TXT, Markdown. Up to {limitMb} MB per file.
+            </p>
             <input ref={inputRef} type="file" multiple accept={ACCEPT} className="hidden" data-testid="file-input" onChange={(e) => addFiles(e.target.files)} />
           </div>
           {files.length > 0 && (
@@ -122,7 +178,11 @@ export function DocumentsPage() {
                 <li key={f.name + i} className="flex items-center justify-between px-4 py-2 text-[13px]">
                   <span className="truncate text-ivory">{f.name}</span>
                   <span className="flex items-center gap-3 text-muted">
-                    {formatBytes(f.size)}
+                    {f.size > limits.maxUploadBytes ? (
+                      <span className="text-[#ffb3b5]">{formatBytes(f.size)} · over the {limitMb} MB limit</span>
+                    ) : (
+                      formatBytes(f.size)
+                    )}
                     <button type="button" className="hover:text-ivory" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}>
                       Remove
                     </button>
@@ -151,10 +211,20 @@ export function DocumentsPage() {
                 ))}
               </select>
             </Field>
-            <Button variant="primary" onClick={upload} busy={busy} disabled={!files.length}>
-              Upload {files.length ? `${files.length} file${files.length > 1 ? "s" : ""}` : ""}
+            <Button variant="primary" onClick={upload} busy={busy} disabled={!sendable.length}>
+              Upload {sendable.length ? `${sendable.length} file${sendable.length > 1 ? "s" : ""}` : ""}
             </Button>
           </div>
+          {tooLarge.length > 0 && (
+            <div className="mt-3">
+              <Notice tone="error">
+                {tooLarge.length === 1 ? "One file is" : `${tooLarge.length} files are`} over the {limitMb} MB limit and will not be uploaded. Large
+                presentations are usually large because of images or video: in PowerPoint, use Compress Pictures and remove embedded
+                media, or save a copy with only the slides you need.
+              </Notice>
+            </div>
+          )}
+          {progress && <p className="mt-3 text-xs text-silver">{progress}</p>}
           <p className="mt-3 text-xs text-muted">Only upload documents you have the legal right and authorization to use. Anonymization alone does not make confidential material suitable for public use.</p>
           {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
           {results.length > 0 && (

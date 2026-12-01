@@ -77,3 +77,23 @@ describe("separation of public and private environments", () => {
     expect(seen.size).toBeGreaterThan(5);
   });
 });
+
+describe("upload size limits", () => {
+  it("stops reading a request body as soon as it passes the limit", async () => {
+    const { readLimitedBody } = await import("@/server/kb/http");
+    const small = new Request("http://localhost/x", { method: "POST", body: new Uint8Array(1000) });
+    expect((await readLimitedBody(small, 2000)).length).toBe(1000);
+    const declared = new Request("http://localhost/x", { method: "POST", body: new Uint8Array(10), headers: { "content-length": "999999999" } });
+    await expect(readLimitedBody(declared, 2000)).rejects.toMatchObject({ status: 413 });
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(1024));
+      },
+    });
+    const streamed = new Request("http://localhost/x", { method: "POST", body: endless, duplex: "half" } as RequestInit);
+    await expect(readLimitedBody(streamed, 10 * 1024)).rejects.toMatchObject({ status: 413 });
+    expect(pulled).toBeLessThan(20);
+  });
+});

@@ -28,6 +28,30 @@ export async function withAdmin(
   }
 }
 
+/**
+ * Reads a request body up to `maxBytes`, stopping as soon as the limit is
+ * passed so an oversized upload is never held in memory in full.
+ */
+export async function readLimitedBody(request: Request, maxBytes: number): Promise<Buffer> {
+  const declared = Number(request.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > maxBytes) throw new KbError("The upload is too large.", 413);
+  if (!request.body) return Buffer.alloc(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new KbError("The upload is too large.", 413);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, total);
+}
+
 export async function readJson<T>(request: Request, maxBytes = 200_000): Promise<T> {
   const raw = await request.text();
   if (raw.length > maxBytes) throw new KbError("The request is too large.", 413);

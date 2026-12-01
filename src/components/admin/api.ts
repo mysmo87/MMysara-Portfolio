@@ -23,8 +23,16 @@ export async function adminFetch<T = Record<string, unknown>>(url: string, init:
   if (res.status === 401 && !url.includes("/auth/login")) {
     window.dispatchEvent(new Event("kb:unauthorized"));
   }
-  if (!res.ok) throw new ApiError(data.error ?? `Request failed (${res.status}).`, res.status);
+  if (!res.ok) throw new ApiError(data.error ?? statusMessage(res.status), res.status);
   return data;
+}
+
+function statusMessage(status: number): string {
+  if (status === 413) return "The upload is too large.";
+  if (status === 429) return "Too many requests. Wait a moment and try again.";
+  if (status === 502 || status === 503 || status === 504)
+    return "The server did not respond. Wait a minute and try again; if it repeats, upload fewer or smaller files.";
+  return `Request failed (${status}).`;
 }
 
 export const formatDate = (iso: string | null | undefined) =>
