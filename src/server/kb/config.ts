@@ -35,6 +35,10 @@ export interface KbConfig {
     maxExtractedChars: number;
   };
   ocr: { enabled: boolean; languages: string; maxPages: number };
+  /** Where encrypted originals are kept: the private database or local files. */
+  originalsStorage: "database" | "filesystem";
+  /** Run the ingestion worker inside the web server (single instance hosting). */
+  inProcessWorker: boolean;
   malwareScanner: "builtin" | "clamav";
   aiAssistSanitization: boolean;
   rerank: "none" | "llm";
@@ -97,6 +101,13 @@ export function kbConfig(env: NodeJS.ProcessEnv = process.env): KbConfig {
       languages: /^[a-z_+]+$/.test(env.KB_OCR_LANGUAGES ?? "") ? env.KB_OCR_LANGUAGES! : "eng+ara",
       maxPages: int(env.KB_OCR_MAX_PAGES, 30, 1, 500),
     },
+    originalsStorage:
+      env.KB_ORIGINALS_STORAGE === "database" || env.KB_ORIGINALS_STORAGE === "filesystem"
+        ? env.KB_ORIGINALS_STORAGE
+        : provider === "postgres"
+          ? "database"
+          : "filesystem",
+    inProcessWorker: env.KB_INPROCESS_WORKER !== "false",
     malwareScanner: env.KB_MALWARE_SCANNER === "clamav" ? "clamav" : "builtin",
     aiAssistSanitization: env.KB_SANITIZATION_AI_ASSIST === "true",
     rerank: env.KB_RERANK === "llm" ? "llm" : "none",
@@ -125,4 +136,13 @@ export function kbConfigProblems(config: KbConfig = kbConfig()): string[] {
     problems.push("KB_EMBEDDING_URL is required for the openai-compatible embedding provider.");
   }
   return problems;
+}
+
+/**
+ * True when some knowledge base settings are present but others are missing
+ * or invalid: a deployment mistake rather than a site without a knowledge base.
+ */
+export function kbPartiallyConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  const names = ["KB_ENCRYPTION_KEY", "KB_FINGERPRINT_KEY", "ADMIN_SESSION_SECRET", "KB_PRIVATE_DATABASE_URL", "KB_INDEX_DATABASE_URL"];
+  return names.some((n) => env[n]?.trim()) || env.KB_DATABASE_PROVIDER === "postgres";
 }

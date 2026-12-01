@@ -1,10 +1,13 @@
+import { kbConfig } from "./config";
 import { newId } from "./crypto";
 import { privateDb } from "./db";
 
 /**
  * Durable background job queue for ingestion and indexing, stored in the
- * private database. A single in-process worker drains it; with the postgres
- * provider, `npm run kb:worker` can run the same loop as a separate process.
+ * private database. The web server runs a worker in-process (started at
+ * server start-up); with the postgres provider, `npm run kb:worker` can run
+ * the same loop as a separate process (set KB_INPROCESS_WORKER=false on the
+ * web server). Jobs are claimed with SKIP LOCKED, so workers never collide.
  */
 
 export type JobType = "process" | "index";
@@ -24,8 +27,17 @@ export function registerJobHandler(type: JobType, handler: Handler) {
 export async function enqueue(type: JobType, documentId: string) {
   const db = await privateDb();
   await db.query("INSERT INTO jobs (id, type, document_id) VALUES ($1,$2,$3)", [newId(), type, documentId]);
+  if (!kbConfig().inProcessWorker) return;
   ensureWorker();
   setTimeout(() => void runPendingJobs(), 0);
+}
+
+const STALE = "10 minutes";
+
+/** Re-queues jobs whose worker stopped mid-way (restart or crash). */
+async function recoverStaleJobs() {
+  const db = await privateDb();
+  await db.query(`UPDATE jobs SET status = 'queued' WHERE status = 'running' AND started_at < now() - interval '${STALE}'`);
 }
 
 /** Processes queued jobs one at a time until the queue is empty. */
@@ -35,10 +47,12 @@ export async function runPendingJobs(): Promise<number> {
   let processed = 0;
   try {
     const db = await privateDb();
+    await recoverStaleJobs();
     for (;;) {
       const [job] = await db.query<{ id: string; type: JobType; document_id: string; attempts: number }>(
         `UPDATE jobs SET status = 'running', started_at = now(), attempts = attempts + 1
-          WHERE id = (SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1)
+          WHERE id = (SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            AND status = 'queued'
           RETURNING id, type, document_id, attempts`,
       );
       if (!job) break;
@@ -74,19 +88,11 @@ export async function drainJobs(timeoutMs = 120_000): Promise<void> {
   }
 }
 
-/** Starts the polling worker once per process and recovers interrupted jobs. */
+/** Starts the polling worker once per process (unless disabled by configuration). */
 export function ensureWorker() {
-  if (worker.timer) return;
+  if (worker.timer || !kbConfig().inProcessWorker) return;
   worker.timer = setInterval(() => void runPendingJobs().catch(() => {}), 3000);
   worker.timer.unref?.();
-  void (async () => {
-    try {
-      const db = await privateDb();
-      await db.query("UPDATE jobs SET status = 'queued' WHERE status = 'running' AND started_at < now() - interval '10 minutes'");
-    } catch {
-      /* not configured yet */
-    }
-  })();
 }
 
 export function stopWorker() {

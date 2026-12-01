@@ -1,0 +1,73 @@
+# Render Blueprint: website, AI Advisor and knowledge base in the Frankfurt
+# region. Create it from the Render dashboard: New > Blueprint > this
+# repository. Step-by-step instructions: docs/DEPLOY_RENDER.md
+#
+# Not indexed by search engines until SITE_INDEXABLE is set to "true" at launch.
+
+services:
+  - type: web
+    name: mmysara-portfolio
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Site
+      - key: SITE_INDEXABLE
+        value: "false"
+      - key: SITE_URL
+        sync: false
+
+      # Knowledge base: two separate databases (private store and public index)
+      - key: KB_DATABASE_PROVIDER
+        value: postgres
+      - key: KB_PRIVATE_DATABASE_URL
+        fromDatabase:
+          name: mmysara-kb-private
+          property: connectionString
+      - key: KB_INDEX_DATABASE_URL
+        fromDatabase:
+          name: mmysara-kb-index
+          property: connectionString
+      - key: KB_ORIGINALS_STORAGE
+        value: database
+
+      # Keys: generated once by Render (random 256-bit, base64).
+      # Back up KB_ENCRYPTION_KEY: without it, stored originals cannot be read.
+      - key: KB_ENCRYPTION_KEY
+        generateValue: true
+      - key: KB_FINGERPRINT_KEY
+        generateValue: true
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
+
+      # First administrator. Remove ADMIN_BOOTSTRAP_PASSWORD after signing in.
+      - key: ADMIN_BOOTSTRAP_EMAIL
+        sync: false
+      - key: ADMIN_BOOTSTRAP_PASSWORD
+        sync: false
+
+      # AI Advisor (Claude). The key is entered in the Render dashboard only.
+      - key: ADVISOR_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ADVISOR_MODEL
+        value: claude-opus-5-5
+
+databases:
+  - name: mmysara-kb-private
+    databaseName: kb_private
+    region: frankfurt
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    # Reachable only from services in this Render account, not the internet.
+    ipAllowList: []
+  - name: mmysara-kb-index
+    databaseName: kb_index
+    region: frankfurt
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: []

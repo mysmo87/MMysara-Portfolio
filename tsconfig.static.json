@@ -1,4 +1,16 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "tests", "scripts", "src/app/api", "src/app/admin", "src/proxy.ts", "src/server/kb", "src/components/admin", ".api-routes-parked", ".scratch"]
+  "exclude": [
+    "node_modules",
+    "tests",
+    "scripts",
+    "src/app/api",
+    "src/app/admin",
+    "src/proxy.ts",
+    "src/instrumentation.ts",
+    "src/server/kb",
+    "src/components/admin",
+    ".api-routes-parked",
+    ".scratch"
+  ]
 }

@@ -211,7 +211,8 @@ To build the static site locally: `npm run news:snapshot` then
 The static build removes the administration portal, its APIs and the proxy before exporting, so
 none of them exist on GitHub Pages.
 
-**Server (Node.js).** `npm run build` and `npm run start`, or any host that runs Next.js. This mode
+**Server (Node.js or Docker).** `npm run build` and `npm run start`, the included `Dockerfile`, or
+the Render Blueprint (`render.yaml`, step by step in [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md)). This mode
 enables the live news API, the AI Advisor endpoint, the knowledge base and portal, and the security
 headers. Follow the hosting checklist in [docs/RAG_SETUP.md](docs/RAG_SETUP.md) and do not expose it
 publicly without authorization.

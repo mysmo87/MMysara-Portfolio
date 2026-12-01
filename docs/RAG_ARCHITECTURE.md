@@ -37,7 +37,7 @@ Upload ─► Validation & malware screening ─► Encrypted storage (private)
 | Stage | Module | Notes |
 | --- | --- | --- |
 | Validation | `src/server/kb/ingest/validate.ts` | Extension allow-list, size limit, real file signature, macro and executable content in Office files, JavaScript and launch actions in PDFs, encrypted PDFs, archive bomb limits, EICAR test signature, optional ClamAV (`clamdscan`). |
-| Storage | `src/server/kb/storage.ts` | Original bytes encrypted with AES-256-GCM under `KB_ENCRYPTION_KEY`. SHA-256 content hash for duplicate detection. |
+| Storage | `src/server/kb/storage.ts` | Original bytes encrypted with AES-256-GCM under `KB_ENCRYPTION_KEY`, kept in the private database (hosted default, included in database backups) or as files. SHA-256 content hash for duplicate detection. |
 | Extraction | `src/server/kb/ingest/extract/*` | Text, headings, tables, speaker notes, comments, captions, alt text, hyperlinks, embedded content and document metadata. Scanned PDF pages are rendered with `pdftoppm` and read with `tesseract` (English and Arabic). |
 | Detection and sanitization | `src/server/kb/sanitize/*` | See section 4. |
 | Classification | `src/server/kb/classify/knowledge.ts` | Knowledge type, solution, domain, axis (business, technical, implementation), technology category and evidence type. |
@@ -49,8 +49,10 @@ Upload ─► Validation & malware screening ─► Encrypted storage (private)
 | Answering | `src/server/kb/rag/answer.ts`, `prompt.ts` | Claude via the existing advisor provider. |
 | Output guard | `src/server/kb/rag/guard.ts`, `exposure.ts` | See section 8. |
 
-Processing runs as database-backed jobs (`src/server/kb/jobs.ts`). With the embedded database the
-worker runs inside the web server; with PostgreSQL, `npm run kb:worker` runs it separately.
+Processing runs as database-backed jobs (`src/server/kb/jobs.ts`). A worker starts with the web
+server (`src/instrumentation.ts`), so queued work resumes after a restart; with PostgreSQL it can
+also run as a separate process (`npm run kb:worker`). Jobs are claimed with `FOR UPDATE SKIP
+LOCKED`, so two workers never process the same job.
 
 ## 3. Data separation
 

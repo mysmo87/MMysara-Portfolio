@@ -25,10 +25,12 @@ describe.skipIf(!privateUrl || !indexUrl)("PostgreSQL provider", () => {
     }
     // Start from a clean schema for repeatable runs.
     const priv = await db.privateDb();
-    await priv.exec("DROP TABLE IF EXISTS admin_sessions, admin_users, detections, sections, documents, dictionary_entries, jobs, chunk_sources, audit_log, regression_runs, kb_migrations CASCADE");
+    await priv.exec("DROP TABLE IF EXISTS admin_sessions, admin_users, detections, sections, documents, dictionary_entries, jobs, chunk_sources, audit_log, regression_runs, original_files, kb_migrations CASCADE");
     const idx = await db.indexDb();
     await idx.exec("DROP TABLE IF EXISTS kb_chunks, sensitive_fingerprints, index_meta, answer_traces, kb_migrations CASCADE");
     await db.closeDatabases();
+    // Production layout: encrypted originals inside the private database.
+    process.env.KB_ORIGINALS_STORAGE = "database";
     await setupKb({ private: privateUrl!, index: indexUrl! });
 
     const docs = await import("@/server/kb/documents");
@@ -36,6 +38,9 @@ describe.skipIf(!privateUrl || !indexUrl)("PostgreSQL provider", () => {
     const file = path.join(process.cwd(), "samples", "synthetic", "Valoria_Police_SILVERHAWK_Investigation_Proposal_v3.docx");
     const up = await docs.uploadDocument({ name: "Valoria_Police_SILVERHAWK_Investigation_Proposal_v3.docx", data: readFileSync(file) }, { category: "proposal" }, actor);
     expect(up.ok).toBe(true);
+    const stored = await (await db.privateDb()).query<{ data: string }>("SELECT data FROM original_files");
+    expect(stored).toHaveLength(1);
+    expect(stored[0].data.startsWith("v1:")).toBe(true);
     await jobs.drainJobs();
     let detail = await docs.documentDetail(up.id!, true);
     for (const d of detail.detections.filter((x) => x.status === "needs_decision")) await docs.decideDetection(d.id, "accepted", undefined, actor);
@@ -53,5 +58,7 @@ describe.skipIf(!privateUrl || !indexUrl)("PostgreSQL provider", () => {
     await docs.deleteDocument(up.id!, actor);
     const index = await (await import("@/server/kb/db")).indexDb();
     expect(await index.query("SELECT id FROM kb_chunks")).toHaveLength(0);
+    expect(await (await db.privateDb()).query("SELECT key FROM original_files")).toHaveLength(0);
+    delete process.env.KB_ORIGINALS_STORAGE;
   }, 120_000);
 });

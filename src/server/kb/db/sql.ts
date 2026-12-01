@@ -41,7 +41,10 @@ export async function openPglite(dataDir: string | null, withVector: boolean): P
 
 export async function openPostgres(url: string): Promise<Sql> {
   const pg = await import("pg");
-  const pool: Pool = new pg.default.Pool({ connectionString: url, max: 5 });
+  const pool: Pool = new pg.default.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
+  // An idle connection can drop when the database restarts for maintenance.
+  // Without this handler the error event would crash the server process.
+  pool.on("error", (err) => console.error(`[kb] database connection error: ${err.message.slice(0, 200)}`));
 
   const clientSql = (client: PoolClient): Sql => ({
     async query<T>(text: string, params: unknown[] = []) {
@@ -89,6 +92,10 @@ export async function migrate(sql: Sql, migrations: string[]): Promise<void> {
     const version = i + 1;
     if (done.has(version)) continue;
     await sql.transaction(async (tx) => {
+      // Serialise migrations when several processes start at once.
+      await tx.query("SELECT pg_advisory_xact_lock(7340011)");
+      const applied = await tx.query("SELECT 1 FROM kb_migrations WHERE version = $1", [version]);
+      if (applied.length) return;
       await tx.exec(migrations[i]);
       await tx.query("INSERT INTO kb_migrations (version) VALUES ($1)", [version]);
     });

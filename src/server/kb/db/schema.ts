@@ -157,6 +157,15 @@ export const privateMigrations: string[] = [
     results jsonb NOT NULL
   );
   `,
+  // Encrypted originals kept in the private database, so the web server holds
+  // no state on disk and database backups include them.
+  `
+  CREATE TABLE original_files (
+    key text PRIMARY KEY,
+    data text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  `,
 ];
 
 export function indexMigrations(dimensions: number): string[] {

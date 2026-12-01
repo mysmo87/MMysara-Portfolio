@@ -41,6 +41,18 @@ describe("administrator authentication", () => {
     for (let i = 0; i < 8; i++) await authenticate("reviewer@example.local", "wrong-password-attempt");
     expect(await authenticate("reviewer@example.local", "a-long-test-password-1")).toBeNull();
   }, 60_000);
+
+  it("creates the first administrator from bootstrap variables only once", async () => {
+    await setupKb();
+    const { bootstrapAdmin } = await import("@/server/kb/startup");
+    const { authenticate } = await import("@/server/kb/auth/users");
+    expect(await bootstrapAdmin({})).toBe("skipped");
+    expect(await bootstrapAdmin({ ADMIN_BOOTSTRAP_EMAIL: "owner@example.local", ADMIN_BOOTSTRAP_PASSWORD: "short" })).toBe("incomplete");
+    expect(await bootstrapAdmin({ ADMIN_BOOTSTRAP_EMAIL: "Owner@Example.local", ADMIN_BOOTSTRAP_PASSWORD: "a-long-bootstrap-password" })).toBe("created");
+    expect((await authenticate("owner@example.local", "a-long-bootstrap-password"))?.role).toBe("admin");
+    expect(await bootstrapAdmin({ ADMIN_BOOTSTRAP_EMAIL: "other@example.local", ADMIN_BOOTSTRAP_PASSWORD: "another-long-password" })).toBe("exists");
+    expect(await authenticate("other@example.local", "another-long-password")).toBeNull();
+  }, 60_000);
 });
 
 describe("separation of public and private environments", () => {

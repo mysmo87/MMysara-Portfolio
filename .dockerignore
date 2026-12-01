@@ -1,0 +1,19 @@
+# Never send secrets, local data or build output into the image.
+.env*
+!.env.example
+.data
+.cache
+.next
+out
+node_modules
+.scratch
+.api-routes-parked
+.git
+.github
+coverage
+samples
+tests
+docs
+Dockerfile
+render.yaml
+*.log

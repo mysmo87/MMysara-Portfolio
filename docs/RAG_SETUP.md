@@ -63,7 +63,10 @@ KB_PRIVATE_DATABASE_URL=postgres://kb:change-me@db-host:5432/kb_private
 KB_INDEX_DATABASE_URL=postgres://kb:change-me@db-host:5432/kb_index
 ```
 
-Tables are created on first use. With PostgreSQL, run the ingestion worker as its own process:
+Tables are created when the server starts. Encrypted originals are stored in the private
+database by default with PostgreSQL, so the web server keeps no files. The ingestion worker runs
+inside the web server; to run it as its own process instead, set `KB_INPROCESS_WORKER=false` on
+the web server and run:
 
 ```bash
 npm run kb:worker
@@ -71,6 +74,14 @@ npm run kb:worker
 
 Enable encryption at rest and TLS on the database host as well; the application already encrypts
 originals and dictionary terms itself.
+
+## 3a. Hosting with Docker
+
+The repository includes a production `Dockerfile` (Node.js 22, OCR tools, non-root user) and a
+Render Blueprint (`render.yaml`). See [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for the step-by-step
+staging deployment. `GET /api/health` reports `ok` or `degraded` for the hosting platform's health
+check. `SITE_URL` and `SITE_INDEXABLE` are applied when pages are pre-rendered, so changing them
+requires a rebuild.
 
 ## 4. Connect the language model
 
@@ -164,6 +175,9 @@ All are read on the server only.
 | `KB_DATA_DIR` | `.data/kb` | Embedded databases and encrypted originals |
 | `KB_PRIVATE_DATABASE_URL` | empty | Private database (postgres provider) |
 | `KB_INDEX_DATABASE_URL` | empty | Public index database with pgvector (postgres provider) |
+| `KB_ORIGINALS_STORAGE` | `database` with postgres, `filesystem` with pglite | Where encrypted originals are kept |
+| `KB_INPROCESS_WORKER` | `true` | Ingestion worker inside the web server; `false` with a separate `npm run kb:worker` |
+| `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME` | empty | First administrator on a hosted deployment (created only if no user exists; remove the password afterwards) |
 | `KB_EMBEDDING_PROVIDER` | `local-hash` | `local-hash`, `voyage` or `openai-compatible` |
 | `KB_EMBEDDING_MODEL` | provider default | Embedding model name |
 | `KB_EMBEDDING_DIMENSIONS` | `512` local, `1024` others | Vector size |

@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
 
 const parkDir = ".api-routes-parked";
-const serverOnly = ["src/app/api", "src/app/admin", "src/proxy.ts"];
+const serverOnly = ["src/app/api", "src/app/admin", "src/proxy.ts", "src/instrumentation.ts"];
 if (existsSync(parkDir)) throw new Error(`${parkDir} exists; restore its contents first.`);
 mkdirSync(parkDir);
 

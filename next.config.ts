@@ -32,6 +32,8 @@ const securityHeaders = [
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ...(isProd ? [{ key: "Content-Security-Policy", value: contentSecurityPolicy }] : []),
+  // Browsers only honour this over HTTPS (the hosting platform terminates TLS).
+  ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
 ];
 
 const nextConfig: NextConfig = {
