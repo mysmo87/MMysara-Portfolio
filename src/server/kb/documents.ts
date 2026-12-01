@@ -5,7 +5,7 @@ import { AXES, classify, EVIDENCE_TYPES, KNOWLEDGE_TYPES } from "./classify/know
 import { kbConfig } from "./config";
 import { decryptJson, decryptText, encryptJson, encryptText, fingerprint, newId } from "./crypto";
 import { indexDb, indexEmbeddingStatus, privateDb } from "./db";
-import { activeDictionary } from "./dictionary-store";
+import { activeDictionary, createDictionaryEntry } from "./dictionary-store";
 import { extract } from "./ingest/extract";
 import type { Block } from "./ingest/types";
 import { validateUpload } from "./ingest/validate";
@@ -271,7 +271,13 @@ export async function processDocument(id: string): Promise<void> {
       ...headings.map((h, i) => ({ id: `h:${i}`, location: "heading" as const, text: h })),
       { id: "filename", location: "filename", label: "filename", text: filename.replace(/[_.-]+/g, " ") },
       ...Object.entries(extracted.metadata).map(([k, v]) => ({ id: `m:${k}`, location: "metadata" as const, label: k, text: v })),
-      ...extracted.auxiliary.map((a, i) => ({ id: `a:${i}`, location: "auxiliary" as const, label: a.kind, text: a.text })),
+      // Headers and footers repeat in every document section: scan each distinct text once.
+      ...[...new Map(extracted.auxiliary.map((a) => [`${a.kind}\u0000${a.text.trim()}`, a])).values()].map((a, i) => ({
+        id: `a:${i}`,
+        location: "auxiliary" as const,
+        label: a.kind,
+        text: a.text,
+      })),
     ];
     const detections = detectDocument(units, { dictionary: await activeDictionary() });
     const byUnit = (uid: string) => detections.filter((d) => d.unitId === uid);
@@ -403,20 +409,66 @@ function assertEditable(doc: DocRow) {
   }
 }
 
-export async function decideDetection(detectionId: string, decision: "accepted" | "rejected", replacement: string | undefined, actor: Actor) {
+export interface DecisionOptions {
+  /** Apply to every occurrence of the same text in this document. */
+  applyToAll?: boolean;
+  /** Keep the text and add it to the allow-list for future documents. */
+  alwaysAllow?: boolean;
+}
+
+export async function decideDetection(
+  detectionId: string,
+  decision: "accepted" | "rejected",
+  replacement: string | undefined,
+  actor: Actor,
+  options: DecisionOptions = {},
+): Promise<{ updated: number }> {
   const db = await privateDb();
   const [det] = await db.query<DetectionRow>("SELECT * FROM detections WHERE id = $1", [detectionId]);
   if (!det) throw new KbError("Detection not found.", 404);
   assertEditable(await getDoc(det.document_id));
+  if (options.alwaysAllow) {
+    if (decision !== "rejected") throw new KbError("Only a kept term can be added to the allow-list.");
+    if (det.detector === "dictionary") throw new KbError("This term is in the confidential dictionary. Change or remove it there first.", 409);
+  }
   const newReplacement = replacement?.replace(/\s+/g, " ").trim().slice(0, 120) || det.replacement;
-  await db.query("UPDATE detections SET status = $2, replacement = $3, decided_by = $4, decided_at = now() WHERE id = $1", [
-    detectionId,
-    decision,
-    newReplacement,
-    actor.email,
-  ]);
+  const sameText = options.applyToAll || options.alwaysAllow
+    ? await db.query<DetectionRow>("SELECT * FROM detections WHERE document_id = $1 AND fingerprint = $2", [det.document_id, det.fingerprint])
+    : [det];
+  // Keeping a term never overrides an explicit confidential dictionary match elsewhere.
+  const targets = decision === "rejected" ? sameText.filter((t) => t.id === det.id || t.detector !== "dictionary") : sameText;
+  const ids = targets.map((t) => t.id);
+  await db.query(
+    `UPDATE detections SET status = $2, replacement = CASE WHEN $3::text IS NULL THEN replacement ELSE $3::text END, decided_by = $4, decided_at = now()
+      WHERE id = ANY($1::text[])`,
+    [ids, decision, replacement ? newReplacement : null, actor.email],
+  );
+  if (options.alwaysAllow) {
+    const term = decryptText(det.original_enc);
+    const known = (await activeDictionary()).some((e) => e.category === "allow" && [e.term, ...e.aliases].some((t) => t.toLowerCase() === term.toLowerCase()));
+    if (!known) await createDictionaryEntry({ term, category: "allow", notes: "Added from document review: never redact." }, actor);
+  }
   await resanitizeDocument(det.document_id);
-  await audit(actor, `detection.${decision}`, { type: "detection", id: detectionId }, { document: det.document_id, category: det.category });
+  await audit(actor, `detection.${decision}`, { type: "detection", id: detectionId }, {
+    document: det.document_id,
+    category: det.category,
+    occurrences: ids.length,
+    alwaysAllow: Boolean(options.alwaysAllow),
+  });
+  return { updated: ids.length };
+}
+
+/** Accepts every suggested redaction still awaiting a decision in a document. */
+export async function redactRemaining(documentId: string, actor: Actor): Promise<{ updated: number }> {
+  const db = await privateDb();
+  assertEditable(await getDoc(documentId));
+  const rows = await db.query<{ id: string }>(
+    "UPDATE detections SET status = 'accepted', decided_by = $2, decided_at = now() WHERE document_id = $1 AND status = 'needs_decision' RETURNING id",
+    [documentId, actor.email],
+  );
+  await resanitizeDocument(documentId);
+  await audit(actor, "detection.redact_remaining", { type: "document", id: documentId }, { occurrences: rows.length });
+  return { updated: rows.length };
 }
 
 /** Phrases that must never appear in approved text for this document. */
@@ -685,6 +737,8 @@ export async function documentDetail(id: string, showOriginal: boolean) {
     replacement: d.replacement,
     confidence: d.confidence,
     status: d.status,
+    /** Same text in the same document: decided together. */
+    group: d.fingerprint.slice(0, 16),
   }));
 
   return {

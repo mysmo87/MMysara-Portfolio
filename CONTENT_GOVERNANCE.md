@@ -54,7 +54,8 @@ from material that may be confidential.
 
 **Review**
 
-1. Decide every detection. Unreviewed low-confidence detections are redacted by default.
+1. Decide every flagged term (one decision covers all its occurrences). Undecided terms are redacted
+   by default. Use "Always allow" only for terms that are public and never identifying.
 2. Read every sanitized section in full. Check filenames, headings, tables, captions, speaker
    notes and OCR text, not just body paragraphs.
 3. Reject sections that describe operational procedures, investigative techniques, commercial

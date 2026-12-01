@@ -149,9 +149,22 @@ const GENERIC = new Set(
     "benefits benefit expected deliverables timeline resources team roles responsibilities protection privacy compliance audit " +
     "forensics forensic investigation investigations case cases evidence crime criminal traffic road border borders immigration " +
     "customs passenger passengers flow resource resources judicial justice social child children wellbeing procurement integrity " +
-    "knowledge policy advisor crisis emergency disaster flood readiness risk driver drivers ai machine learning model models")
+    "knowledge policy advisor crisis emergency disaster flood readiness risk driver drivers ai machine learning model models " +
+    // Proposal and operations vocabulary that is capitalised in titles but is not a name.
+    "confidence confidential onshore offshore upstream downstream field fields operating operational centre centres hub room rooms " +
+    "lake lakehouse warehouse twin dashboard dashboards portal desk lab laboratory studio factory academy excellence competency " +
+    "capability capabilities delivery design committee steering board leadership office change users user trainer trainers super " +
+    "workstream workstreams layer layers release releases pilot pilots concept proof asset assets integrity production optimisation " +
+    "optimization predictive maintenance ingestion visualisation visualization advanced performance indicators indicator kpi " +
+    "site sites facility facilities plant plants pipeline pipelines refinery terminal port ports station stations network " +
+    "command situational awareness monitoring response operations room centre service desk helpdesk managed support " +
+    "assumptions dependencies deliverable milestone milestones acceptance criteria testing test design authority " +
+    "duty manager managers team teams lead leads owner owners sponsor sponsors stakeholder stakeholders")
     .split(/\s+/),
 );
+
+/** True for capitalised words that are descriptive vocabulary rather than names. */
+export const isGenericWord = (word: string) => GENERIC.has(word.toLowerCase());
 
 const ORG_KEY_RE = /^(Police|Directorate|Ministry|Authority|Agency|Department|Command|Force|Bureau|Council|Court|Customs|Immigration|Municipality|Commission|Prosecution|Guard|Gendarmerie|Constabulary|Bank|Group|Holdings|LLC|L\.L\.C\.|Ltd|Limited|Inc|Corporation|Corp|Company|Systems|Technologies|Solutions|Consulting|Consultancy|Integrators?|Partners)\.?$/;
 
@@ -230,8 +243,25 @@ export function personReplacement(title: string): string {
   return "an individual";
 }
 
+// "Priya Ramanathan, Director of Operations" (signature blocks, distribution lists).
+const NAME_ROLE_RE =
+  /\b([A-Z][a-z'’-]+(?:\s+(?:bin|bint|Al|al|El|el|Abu|van|von|de|da))?(?:\s+[A-Z][a-z'’-]+){1,2}),\s+(?:the\s+)?(?:Senior\s+|Chief\s+|Deputy\s+|Assistant\s+|Acting\s+|Executive\s+|Vice\s+)?(Director|Manager|Head|Chief|Officer|Commander|Minister|Secretary|President|VP|Lead|Engineer|Analyst|Consultant|Advisor|Adviser|Specialist|Architect|Coordinator|Superintendent|Commissioner|Inspector|Partner|Principal|Owner|Sponsor|Controller|Supervisor)\b/g;
+// "Attention: Priya Ramanathan", "Dear Priya Ramanathan", "Prepared by Jordan Hale"
+const ADDRESSEE_RE =
+  /\b(?:Attention|Attn|Dear|Addressed to|Contact person|Point of contact|[Pp]repared by|[Ss]ubmitted by|[Rr]eviewed by|[Aa]pproved by|[Aa]uthored by|[Ww]ritten by)\s*[:,]?\s+([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+){1,2})\b/g;
+
 export function personPatternCandidates(text: string): Candidate[] {
   const out: Candidate[] = [];
+  for (const re of [NAME_ROLE_RE, ADDRESSEE_RE]) {
+    re.lastIndex = 0;
+    for (const hit of text.matchAll(re)) {
+      const name = hit[1];
+      const words = name.split(/\s+/);
+      if (words.some((w) => GENERIC.has(w.toLowerCase()) || ORG_KEY_RE.test(w))) continue;
+      const start = hit.index + hit[0].indexOf(name);
+      push(out, { start, end: start + name.length, text: name, category: "person", detector: "pattern", confidence: 0.88, replacement: "an individual" });
+    }
+  }
   TITLE_RE.lastIndex = 0;
   for (const hit of text.matchAll(TITLE_RE)) {
     const names = hit[2].split(/\s+/);
@@ -301,6 +331,32 @@ export function arabicCandidates(text: string): Candidate[] {
   const titled = new RegExp(`${AR_TITLES}\\s*(${AR_WORD}(?:\\s+${AR_WORD}){0,2})`, "g");
   for (const hit of text.matchAll(titled)) {
     push(out, { start: hit.index, end: hit.index + hit[0].length, text: hit[0], category: "person", detector: "arabic", confidence: 0.9, replacement: "أحد المسؤولين" });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Gulf and wider Middle East places the NER lexicon does not know      */
+/* ------------------------------------------------------------------ */
+const REGIONAL_PLACES = [
+  "Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah", "Al Ain", "Al Dhafra", "Ruwais", "Jebel Ali",
+  "Khalifa City", "Musaffah", "Riyadh", "Jeddah", "Dammam", "Khobar", "Al Khobar", "Dhahran", "Jubail", "Yanbu", "Tabuk", "NEOM", "Mecca",
+  "Makkah", "Medina", "Madinah", "Abha", "Qassim", "Hail", "Najran", "Jazan", "Doha", "Lusail", "Al Wakrah", "Ras Laffan", "Manama",
+  "Muharraq", "Kuwait City", "Muscat", "Salalah", "Sohar", "Duqm", "Amman", "Aqaba", "Cairo", "Alexandria", "Beirut", "Baghdad", "Basra",
+  "Erbil", "UAE", "KSA", "United Arab Emirates", "Kingdom of Saudi Arabia", "Saudi Arabia", "Qatar", "Kuwait", "Bahrain", "Oman",
+  "Sultanate of Oman", "Jordan", "Iraq", "Lebanon", "Egypt",
+];
+const REGIONAL_RE = new RegExp(`(?<![\\p{L}])(${REGIONAL_PLACES.sort((a, b) => b.length - a.length).map((p) => p.replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}])`, "gu");
+
+export function placeCandidates(text: string): Candidate[] {
+  const out: Candidate[] = [];
+  REGIONAL_RE.lastIndex = 0;
+  for (const hit of text.matchAll(REGIONAL_RE)) {
+    // "Jordan Hale" is a person, not the country: a one-word place followed
+    // directly by another capitalised name word is left to the person rules.
+    const next = /^\s+([A-Z][a-z'’-]+)/.exec(text.slice(hit.index + hit[0].length, hit.index + hit[0].length + 30))?.[1];
+    if (!/\s/.test(hit[0]) && next && !GENERIC.has(next.toLowerCase()) && !/^(City|Emirate|Province|Region|Governorate)$/.test(next)) continue;
+    push(out, { start: hit.index, end: hit.index + hit[0].length, text: hit[0], category: "location", detector: "pattern", confidence: 0.7 });
   }
   return out;
 }

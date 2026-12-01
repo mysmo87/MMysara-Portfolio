@@ -14,7 +14,15 @@ interface Section {
   knowledgeTypes: string[]; solutions: string[]; domains: string[]; axes: string[]; technologies: string[]; evidenceType: string;
   risk: string; reviewNotes: string[]; unresolved: number;
 }
-interface Detection { id: string; sectionId: string | null; location: string; category: string; categoryLabel: string; detector: string; original: string | null; replacement: string; confidence: number; status: string }
+interface Detection { id: string; sectionId: string | null; location: string; category: string; categoryLabel: string; detector: string; original: string | null; replacement: string; confidence: number; status: string; group: string }
+
+/** All occurrences of the same text in this document, decided together. */
+interface DetectionGroup { key: string; first: Detection; items: Detection[]; open: number }
+
+type DecideFn = (id: string, decision: "accepted" | "rejected", options: { replacement?: string; applyToAll?: boolean; alwaysAllow?: boolean }) => Promise<void>;
+
+const LOCATION_LABEL: Record<string, string> = { section: "body text", heading: "headings", filename: "file name", metadata: "properties", auxiliary: "notes, headers or links" };
+const locationLabel = (loc: string) => (loc.startsWith("metadata") ? "properties" : loc.startsWith("auxiliary:header-footer") ? "headers and footers" : LOCATION_LABEL[loc.split(":")[0]] ?? loc);
 interface Detail {
   document: {
     id: string; familyId: string; version: number; status: string; statusLabel: string; category: string; publicLabel: string; originalName: string | null;
@@ -63,32 +71,49 @@ function Highlighted({ segments, side, onSelect }: { segments: Segment[]; side: 
   );
 }
 
-function DetectionRow({ d, editable, onDecide }: { d: Detection; editable: boolean; onDecide: (id: string, decision: "accepted" | "rejected", replacement?: string) => Promise<void> }) {
+function DetectionRow({ g, editable, canAllow, onDecide }: { g: DetectionGroup; editable: boolean; canAllow: boolean; onDecide: DecideFn }) {
+  const d = g.first;
   const [replacement, setReplacement] = useState(d.replacement);
   const [busy, setBusy] = useState(false);
-  const act = async (decision: "accepted" | "rejected") => {
+  const statuses = [...new Set(g.items.map((i) => i.status))];
+  const status = statuses.length === 1 ? statuses[0] : g.open ? "needs_decision" : "mixed";
+  const places = [...new Set(g.items.map((i) => locationLabel(i.location)))];
+  const fromDictionary = g.items.some((i) => i.detector === "dictionary");
+  const act = async (decision: "accepted" | "rejected", alwaysAllow = false) => {
     setBusy(true);
-    await onDecide(d.id, decision, decision === "accepted" ? replacement : undefined);
+    await onDecide(d.id, decision, { replacement: decision === "accepted" && replacement !== d.replacement ? replacement : undefined, applyToAll: true, alwaysAllow });
     setBusy(false);
   };
   return (
-    <tr id={`det-${d.id}`} className="border-t border-line align-top">
+    <tr id={`det-${g.key}`} className="border-t border-line align-top">
       <td className="px-2 py-2 text-[12px]">
         <span className="text-ivory">{d.categoryLabel}</span>
-        <span className="block text-[11px] text-muted">{d.location} · {d.detector} · {Math.round(d.confidence * 100)}%</span>
+        <span className="block text-[11px] text-muted">
+          {d.detector} · {Math.round(Math.max(...g.items.map((i) => i.confidence)) * 100)}%
+        </span>
       </td>
-      <td className="px-2 py-2 text-[13px] text-[#ffb3b5]">{d.original ?? "hidden for your role"}</td>
+      <td className="px-2 py-2 text-[13px]">
+        <span className="text-[#ffb3b5]">{d.original ?? "hidden for your role"}</span>
+        <span className="block text-[11px] text-muted">
+          {g.items.length > 1 ? `${g.items.length} occurrences` : "1 occurrence"} · {places.join(", ")}
+        </span>
+      </td>
       <td className="px-2 py-2">
         <input className={`${inputClass} py-1.5 text-[13px]`} value={replacement} disabled={!editable} onChange={(e) => setReplacement(e.target.value)} aria-label="Replacement" />
       </td>
       <td className="px-2 py-2">
-        <Badge tone={d.status === "needs_decision" ? "red" : d.status === "rejected" ? "neutral" : "gold"}>{d.status.replace("_", " ")}</Badge>
+        <Badge tone={status === "needs_decision" ? "red" : status === "rejected" ? "neutral" : "gold"}>{status === "rejected" ? "kept" : status.replace("_", " ")}</Badge>
       </td>
       <td className="px-2 py-2 text-right">
         {editable && (
-          <div className="flex justify-end gap-1.5">
-            <Button busy={busy} onClick={() => act("accepted")}>Redact</Button>
-            <Button variant="ghost" busy={busy} onClick={() => act("rejected")}>Keep original</Button>
+          <div className="flex flex-wrap justify-end gap-1.5">
+            <Button busy={busy} onClick={() => act("accepted")}>{g.items.length > 1 ? "Redact all" : "Redact"}</Button>
+            <Button variant="ghost" busy={busy} onClick={() => act("rejected")}>{g.items.length > 1 ? "Keep all" : "Keep"}</Button>
+            {canAllow && !fromDictionary && d.original && (
+              <Button variant="ghost" busy={busy} onClick={() => act("rejected", true)}>
+                <span title="Keep this term here and never flag it in future documents">Always allow</span>
+              </Button>
+            )}
           </div>
         )}
       </td>
@@ -96,7 +121,19 @@ function DetectionRow({ d, editable, onDecide }: { d: Detection; editable: boole
   );
 }
 
-function SectionCard({ s, editable, canSeeOriginal, onChange }: { s: Section; editable: boolean; canSeeOriginal: boolean; onChange: (patch: Record<string, unknown>) => Promise<string | null> }) {
+function SectionCard({
+  s,
+  editable,
+  canSeeOriginal,
+  onChange,
+  onSelectDetection,
+}: {
+  s: Section;
+  editable: boolean;
+  canSeeOriginal: boolean;
+  onChange: (patch: Record<string, unknown>) => Promise<string | null>;
+  onSelectDetection?: (id: string) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(s.sanitizedText);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +172,7 @@ function SectionCard({ s, editable, canSeeOriginal, onChange }: { s: Section; ed
           <div className="rounded-xl border border-line bg-abyss/40 p-3">
             <p className="meta mb-2">Original (private)</p>
             {s.originalPath && <p className="mb-1 text-[11px] text-muted">{s.originalPath}</p>}
-            <Highlighted segments={s.originalSegments} side="original" onSelect={(id) => document.getElementById(`det-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+            <Highlighted segments={s.originalSegments} side="original" onSelect={(id) => onSelectDetection?.(id)} />
           </div>
         )}
         <div className="rounded-xl border border-gold/20 bg-abyss/40 p-3">
@@ -236,12 +273,24 @@ export function ReviewPage() {
     }
   };
 
-  const decide = async (detId: string, decision: "accepted" | "rejected", replacement?: string) => {
+  const decide: DecideFn = async (detId, decision, options) => {
     try {
-      await adminFetch(`/api/admin/detections/${detId}`, { method: "PATCH", json: { decision, replacement } });
+      await adminFetch(`/api/admin/detections/${detId}`, { method: "PATCH", json: { decision, ...options } });
       await load();
     } catch (e) {
       setMessage((e as Error).message);
+    }
+  };
+
+  const redactRemaining = async () => {
+    setBusy("redact");
+    try {
+      await adminFetch(`/api/admin/documents/${id}/detections`, { method: "POST", json: { action: "redact_remaining" } });
+      await load();
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -284,7 +333,21 @@ export function ReviewPage() {
   if (!data) return <p className="text-sm text-muted">Loading document</p>;
   const doc = data.document;
   const open = data.detections.filter((d) => d.status === "needs_decision");
-  const listed = showResolved ? data.detections : open;
+  const groupMap = new Map<string, DetectionGroup>();
+  for (const d of data.detections) {
+    const g = groupMap.get(d.group) ?? { key: d.group, first: d, items: [], open: 0 };
+    g.items.push(d);
+    if (d.status === "needs_decision") g.open++;
+    groupMap.set(d.group, g);
+  }
+  const groups = [...groupMap.values()].sort((a, b) => b.open - a.open || b.items.length - a.items.length);
+  const openGroups = groups.filter((g) => g.open > 0);
+  const listed = showResolved ? groups : openGroups;
+  const groupOf = new Map(data.detections.map((d) => [d.id, d.group]));
+  const selectDetection = (detId: string) => {
+    if (!showResolved) setShowResolved(true);
+    setTimeout(() => document.getElementById(`det-${groupOf.get(detId)}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  };
   const step = LIFECYCLE.indexOf(doc.status);
   const counts = { approved: data.sections.filter((s) => s.decision === "approved").length, rejected: data.sections.filter((s) => s.decision === "rejected").length };
 
@@ -320,7 +383,11 @@ export function ReviewPage() {
 
       <Panel title="Actions">
         <div className="flex flex-wrap items-center gap-2">
-          {doc.status === "sanitization_required" && <span className="text-sm text-[#ffb3b5]">Decide {open.length} detection(s) before review can complete.</span>}
+          {doc.status === "sanitization_required" && (
+            <span className="text-sm text-[#ffb3b5]">
+              Decide {openGroups.length} term(s) ({open.length} occurrence{open.length === 1 ? "" : "s"}) before review can complete.
+            </span>
+          )}
           {doc.status === "pending_review" && can("documents:approve") && (
             <>
               <label className="mr-2 flex items-center gap-2 text-[13px] text-silver">
@@ -385,9 +452,22 @@ export function ReviewPage() {
       </div>
 
       <Panel
-        title={`Sensitive entity detections (${open.length} need a decision, ${data.detections.length} total)`}
-        actions={<label className="flex items-center gap-2 text-[12px] text-silver"><input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} className="accent-[#DFC18A]" />Show all detections</label>}
+        title={`Sensitive entity detections (${openGroups.length} term${openGroups.length === 1 ? "" : "s"} to decide · ${groups.length} terms, ${data.detections.length} occurrences in total)`}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            {editable && open.length > 0 && (
+              <Button busy={busy === "redact"} onClick={redactRemaining}>
+                <span title="Accept the suggested replacement for every term still awaiting a decision">Redact all remaining ({openGroups.length})</span>
+              </Button>
+            )}
+            <label className="flex items-center gap-2 text-[12px] text-silver"><input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} className="accent-[#DFC18A]" />Show decided terms</label>
+          </div>
+        }
       >
+        <p className="mb-3 text-[12px] text-muted">
+          Each row is one term; a decision applies to every occurrence in this document. Undecided terms are already redacted in the sanitized text.
+          {can("dictionary:write") ? " Always allow keeps the term here and stops it being flagged in future documents." : ""}
+        </p>
         {listed.length === 0 ? (
           <Empty>{data.detections.length ? "All detections are resolved." : "No sensitive entities were detected."}</Empty>
         ) : (
@@ -403,7 +483,9 @@ export function ReviewPage() {
                 </tr>
               </thead>
               <tbody>
-                {listed.map((d) => <DetectionRow key={d.id + d.status} d={d} editable={editable} onDecide={decide} />)}
+                {listed.map((g) => (
+                  <DetectionRow key={g.key + g.items.map((i) => i.status + i.replacement).join("")} g={g} editable={editable} canAllow={can("dictionary:write")} onDecide={decide} />
+                ))}
               </tbody>
             </table>
           </div>
@@ -416,7 +498,7 @@ export function ReviewPage() {
       >
         <div className="space-y-4">
           {sections.map((s) => (
-            <SectionCard key={s.id + s.sanitizedText.length + s.decision} s={s} editable={editable} canSeeOriginal={canSeeOriginal} onChange={(patch) => patchSection(s.id, patch)} />
+            <SectionCard key={s.id + s.sanitizedText.length + s.decision} s={s} editable={editable} canSeeOriginal={canSeeOriginal} onChange={(patch) => patchSection(s.id, patch)} onSelectDetection={selectDetection} />
           ))}
           {sections.length === 0 && <Empty>No sections to show.</Empty>}
         </div>

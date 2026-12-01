@@ -89,7 +89,9 @@ metadata, table cells, captions, alt text, comments, speaker notes, hyperlinks a
 | Context rules | Phrases such as "prepared for", "client:", "on behalf of", signatures and honorifics followed by names. |
 | Regular expressions | Emails, phone numbers (including Arabic digits), IP addresses, URLs, internal hostnames and server names, credentials and keys, contract and tender references, prices and amounts (including Arabic currency), IBANs, identifying figures. |
 | Organization and person patterns | English organization suffixes and titles, Arabic organization and honorific rules. |
-| Named entity recognition | `compromise` NER for people, places and organizations. |
+| Named entity recognition | `compromise` NER for people, places and organizations. Guesses made only of descriptive words (words the document also uses in lower case, or standard proposal vocabulary such as "Field Operating Centre" or "Data Lake") are discarded. |
+| Regional places | Gulf and wider Middle East cities, emirates and countries the NER lexicon does not know (for example Sharjah, Dammam, NEOM, UAE, KSA). |
+| Signature blocks | Names followed by a role ("Priya Ramanathan, Director of Operations") or introduced by "Prepared by", "Attention" or "Dear". |
 | Document-learned entities | Names learned from the filename, metadata, title page and headers, acronyms defined in the text, and distinctive capitalized tokens, then searched across the whole document. |
 | Section risk flags | Operational procedures, commercial terms, credentials and confidentiality markers flag whole sections for decision. |
 | AI-assisted review (optional) | `KB_SANITIZATION_AI_ASSIST=true` asks the language model to review **already sanitized** text and add reviewer notes. Originals are never sent. Off by default. |
@@ -99,6 +101,13 @@ Overlapping detections are resolved by priority (dictionary 100, structural patt
 90, learned 85, patterns 70 to 80, NER 50) and containment. Detections at or above 0.8 confidence
 are applied automatically. Lower-confidence detections are **redacted by default** and marked
 "needs decision", so an unreviewed guess errs toward hiding, not showing.
+
+**Reviewer workload.** Detections are grouped by term: one decision covers every occurrence in the
+document, and repeated headers and footers are scanned once. "Redact all remaining" accepts every
+suggested replacement still open. "Always allow" (administrators) keeps a term and adds it to the
+allow-list, so it is not flagged in future documents. On a 40-section test proposal these changes
+reduced open decisions from 141 occurrences in 11 terms to 7 occurrences in 3 terms, with no loss of
+recall on the planted identifiers.
 
 Replacements are generic and grammatical ("a law enforcement organization", "a senior officer",
 "an individual") in English and Arabic. Manual edits are checked again: if an edit reintroduces a

@@ -5,8 +5,10 @@ import {
   contextCandidates,
   dictionaryCandidates,
   nerCandidates,
+  isGenericWord,
   orgPatternCandidates,
   personPatternCandidates,
+  placeCandidates,
   regexCandidates,
   type Candidate,
 } from "./detectors";
@@ -76,6 +78,7 @@ function candidatesFor(text: string, matchers: ReturnType<typeof buildMatchers>)
     ...regexCandidates(text),
     ...orgPatternCandidates(text),
     ...personPatternCandidates(text),
+    ...placeCandidates(text),
     ...arabicCandidates(text),
     ...nerCandidates(text),
   ];
@@ -141,19 +144,30 @@ export function detectDocument(units: TextUnit[], options: DetectOptions): Detec
   const matchers = buildMatchers(options.dictionary);
   const allow = allowSet(options.dictionary);
 
-  // Pass 1: independent detection per unit.
+  // Words the document itself uses in lower case are vocabulary, not names
+  // ("Data" in a company name, "Field Operating Centre" as a facility type).
+  const lowercaseWords = new Set(units.flatMap((u) => u.text.match(/\b[a-z][a-z'’-]{2,}\b/g) ?? []));
+  const isProperOnly = (w: string) => !lowercaseWords.has(w.toLowerCase());
+  const descriptive = (phrase: string) =>
+    phrase
+      .split(/\s+/)
+      .map((w) => w.replace(/[’']s$/, "").replace(/[^\p{L}\p{N}-]/gu, ""))
+      .filter((w) => w && !/^(of|and|for|the|de|in|on|at)$/i.test(w))
+      .every((w) => isGenericWord(w) || lowercaseWords.has(w.toLowerCase()) || /^\d+$/.test(w));
+
+  // Pass 1: independent detection per unit. Statistical (NER) guesses made
+  // only of descriptive words are dropped; rule and dictionary matches stay.
   const perUnit = new Map<string, Candidate[]>();
   for (const u of units) {
-    const cands = candidatesFor(u.text, matchers).filter((c) => c.detector === "dictionary" || !isAllowed(c.text, allow));
+    const cands = candidatesFor(u.text, matchers).filter(
+      (c) => (c.detector === "dictionary" || !isAllowed(c.text, allow)) && !(c.detector === "ner" && descriptive(c.text)),
+    );
     perUnit.set(u.id, cands);
   }
 
   // Pass 2: learn confident entities (incl. from filename, metadata, headers)
   // and find every other occurrence in the document. A single word only
-  // counts as a distinctive name fragment if it never appears in lower case
-  // in the document (so "Data" in a company name is not treated as a name).
-  const lowercaseWords = new Set(units.flatMap((u) => u.text.match(/\b[a-z][a-z'’-]{2,}\b/g) ?? []));
-  const isProperOnly = (w: string) => !lowercaseWords.has(w.toLowerCase());
+  // counts as a distinctive name fragment if it never appears in lower case.
   const learned = new Map<string, { category: EntityCategory; replacement: string; confidence: number; caseSensitive?: boolean; source?: number }>();
   for (const u of units) {
     for (const c of perUnit.get(u.id) ?? []) {
