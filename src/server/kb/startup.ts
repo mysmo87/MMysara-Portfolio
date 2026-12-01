@@ -44,6 +44,8 @@ export async function startKnowledgeBase(): Promise<void> {
   const { privateDb, indexDb } = await import("./db");
   await Promise.all([privateDb(), indexDb()]);
   await bootstrapAdmin();
+  const { ensureFingerprintsCurrent } = await import("./documents");
+  await ensureFingerprintsCurrent();
   if (kbConfig().inProcessWorker) ensureWorker();
   console.info("[kb] Knowledge base ready.");
 }

@@ -12,11 +12,16 @@ import { validateUpload } from "./ingest/validate";
 import { enqueue, registerJobHandler } from "./jobs";
 import { chunkSections, type ApprovedSection } from "./rag/chunk";
 import {
-  addFingerprints,
   deleteDocumentChunks,
   deleteDocumentFingerprints,
+  getIndexMeta,
+  isEverydayWord,
+  replaceAllFingerprints,
+  replaceDocumentFingerprints,
   setChunkStatus,
+  setIndexMeta,
   writeChunks,
+  type FingerprintEntry,
 } from "./rag/index-store";
 import { CATEGORIES, type EntityCategory } from "./sanitize/categories";
 import { regexCandidates } from "./sanitize/detectors";
@@ -27,6 +32,7 @@ import {
   detectDocument,
   isMarkedConfidential,
   isProtected,
+  lowercaseVocabulary,
   residualPhrases,
   type Detection,
   type DetectionStatus,
@@ -358,16 +364,71 @@ export async function processDocument(id: string): Promise<void> {
 }
 
 /** Fingerprints every confidential original of a document for output protection. */
-async function refreshDocumentFingerprints(id: string, filename?: string) {
+/** Values matched whole by the guard's own patterns: never split into words. */
+const STRUCTURAL_CATEGORIES = new Set<EntityCategory>(["contact_email", "contact_phone", "url", "ip_address", "hostname", "credential", "contract_reference"]);
+
+/**
+ * Fingerprints that let the output guard recognise this document's
+ * confidential phrases in an answer. Only phrases a reviewer has not kept;
+ * single-word guesses still awaiting a decision are left out (they are
+ * redacted in the document itself), and single words are protected on their
+ * own only when the document never uses them in lower case.
+ */
+async function documentFingerprintEntries(id: string, filename?: string): Promise<FingerprintEntry[]> {
   const db = await privateDb();
   const rows = await db.query<DetectionRow>("SELECT * FROM detections WHERE document_id = $1 AND status <> 'rejected'", [id]);
   const doc = await getDoc(id);
   const name = filename ?? decryptText(doc.original_name_enc);
-  await deleteDocumentFingerprints(id);
-  await addFingerprints([
-    ...rows.filter((r) => isProtected(r.category)).map((r) => ({ phrase: decryptText(r.original_enc), kind: "detection", documentId: id })),
-    { phrase: name.replace(/\.[a-z0-9]+$/i, "").replace(/[_.-]+/g, " "), kind: "filename", documentId: id },
-  ]);
+  const sections = await db.query<{ original_enc: string | null; sanitized_text: string }>(
+    "SELECT original_enc, sanitized_text FROM sections WHERE document_id = $1",
+    [id],
+  );
+  const lowercase = new Set<string>();
+  for (const s of sections) lowercaseVocabulary(s.original_enc ? decryptText(s.original_enc) : s.sanitized_text, lowercase);
+  const isDistinctive = (token: string) => !lowercase.has(token.toLowerCase());
+  const entries: FingerprintEntry[] = [];
+  for (const r of rows) {
+    if (!isProtected(r.category)) continue;
+    const phrase = decryptText(r.original_enc);
+    const words = phrase.trim().split(/\s+/);
+    const acronym = /^[A-Z][A-Z0-9&]{1,9}$/.test(phrase.trim());
+    // Single-word statistical guesses awaiting a decision are noisy; words
+    // learned from the document itself (never in lower case there) are kept.
+    if (r.status === "needs_decision" && words.length < 2 && !acronym && r.detector !== "learned") continue;
+    // Safety net for older detections: a phrase made only of vocabulary is not a name.
+    if (r.detector !== "dictionary" && !acronym && words.every((w) => isEverydayWord(w.replace(/[^\p{L}]/gu, "")) || !isDistinctive(w))) continue;
+    entries.push({ phrase, kind: "detection", documentId: id, tokens: !STRUCTURAL_CATEGORIES.has(r.category), isDistinctive });
+  }
+  entries.push({ phrase: name.replace(/\.[a-z0-9]+$/i, "").replace(/[_.-]+/g, " "), kind: "filename", documentId: id, isDistinctive });
+  return entries;
+}
+
+async function refreshDocumentFingerprints(id: string, filename?: string) {
+  await replaceDocumentFingerprints(id, await documentFingerprintEntries(id, filename));
+}
+
+/** Version of the fingerprint rules; a change triggers one rebuild at start-up. */
+const FINGERPRINT_RULES = "2";
+
+/** Rebuilds every fingerprint from the private store (all documents and the dictionary). */
+export async function rebuildAllFingerprints(): Promise<number> {
+  const db = await privateDb();
+  const docs = await db.query<{ id: string }>("SELECT id FROM documents");
+  const entries: FingerprintEntry[] = [];
+  for (const d of docs) entries.push(...(await documentFingerprintEntries(d.id)));
+  const dictionary = (await activeDictionary()).filter((e) => e.category !== "allow").flatMap((e) => [e.term, ...e.aliases]);
+  entries.push(...dictionary.map((phrase) => ({ phrase, kind: "dictionary", documentId: null })));
+  await replaceAllFingerprints(entries);
+  await setIndexMeta("fingerprint_rules", FINGERPRINT_RULES);
+  return docs.length;
+}
+
+/** Called at start-up: rebuilds fingerprints once after the rules change. */
+export async function ensureFingerprintsCurrent(): Promise<boolean> {
+  if ((await getIndexMeta("fingerprint_rules")) === FINGERPRINT_RULES) return false;
+  const n = await rebuildAllFingerprints();
+  console.info(`[kb] Rebuilt output-protection fingerprints for ${n} document(s).`);
+  return true;
 }
 
 /** Recomputes sanitized text, headings and metadata after decisions change. */

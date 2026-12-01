@@ -169,7 +169,12 @@ outcome. Only a reviewer can set "verified outcome".
 - Visitors see anonymized references only, for example "Disaster & Crisis Intelligence ·
   Implementation Approach".
 - **Output guard (every answer, independent of the prompt).** Checks keyed fingerprints of
-  confidential phrases (1 to 7 token windows), sensitive patterns (contacts, links, network
+  confidential phrases (1 to 7 token windows). A phrase's single words are protected on their own
+  only when they are distinctive (never used in lower case in the source document, or an acronym);
+  everyday and domain vocabulary such as "data", "partners" or "resilience" never is, so ordinary
+  answers are not blocked. Fingerprints are owned per document, so deleting one document never
+  removes another's protection, and they are rebuilt automatically when these rules change. The
+  guard also checks sensitive patterns (contacts, links, network
   addresses, credentials, prices, contract references, filenames) and verbatim runs of 40 or more
   words from a source. On a finding it regenerates once, then redacts (up to six findings), then
   withholds with a neutral message.

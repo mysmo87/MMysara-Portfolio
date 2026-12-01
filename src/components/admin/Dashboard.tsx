@@ -57,8 +57,14 @@ export function Dashboard() {
     setBusy(action);
     setMessage(null);
     try {
-      const r = await adminFetch<{ queued?: number; purged?: number }>("/api/admin/maintenance", { method: "POST", json: { action } });
-      setMessage(action === "retention" ? `Retention applied. Originals removed: ${r.purged ?? 0}.` : `Re-indexing queued for ${r.queued ?? 0} document(s).`);
+      const r = await adminFetch<{ queued?: number; purged?: number; documents?: number }>("/api/admin/maintenance", { method: "POST", json: { action } });
+      setMessage(
+        action === "retention"
+          ? `Retention applied. Originals removed: ${r.purged ?? 0}.`
+          : action === "rebuild-fingerprints"
+            ? `Output protection rebuilt from ${r.documents ?? 0} document(s).`
+            : `Re-indexing queued for ${r.queued ?? 0} document(s).`,
+      );
       load();
     } catch (e) {
       setMessage((e as Error).message);
@@ -217,6 +223,9 @@ export function Dashboard() {
               </Button>
               <Button busy={busy === "reindex"} onClick={() => maintenance("reindex")}>
                 Re-index approved documents
+              </Button>
+              <Button busy={busy === "rebuild-fingerprints"} onClick={() => maintenance("rebuild-fingerprints")}>
+                Rebuild output protection
               </Button>
               {!data.embedding.compatible && (
                 <Button variant="danger" busy={busy === "rebuild-index"} onClick={() => maintenance("rebuild-index")}>

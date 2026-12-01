@@ -91,3 +91,39 @@ describe("grouped and bulk decisions", () => {
     expect(second.detections.some((d) => d.original === "Halvern Bay")).toBe(false);
   }, 180_000);
 });
+
+describe("output guard precision", () => {
+  it("lets everyday words through, still blocks names, and keeps shared protection after a deletion", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    await setupKb();
+    const docs = await import("@/server/kb/documents");
+    const jobs = await import("@/server/kb/jobs");
+    const { inspect } = await import("@/server/kb/rag/guard");
+    const { fingerprintSet } = await import("@/server/kb/rag/index-store");
+    const dir = path.join(process.cwd(), "samples", "synthetic");
+    const ids: Record<string, string> = {};
+    for (const f of readdirSync(dir)) {
+      const r = await docs.uploadDocument({ name: f, data: readFileSync(path.join(dir, f)) }, { category: "proposal" }, actor);
+      ids[f] = r.id!;
+    }
+    await jobs.drainJobs();
+    expect(await docs.ensureFingerprintsCurrent()).toBe(true);
+    expect(await docs.ensureFingerprintsCurrent()).toBe(false);
+
+    const guard = async (text: string) => inspect(text, { fingerprints: await fingerprintSet(), sources: [] });
+    // Words that were wrongly withheld on staging.
+    const everyday =
+      "Data partners use analytics and intelligence for investigation and procurement cases at the port, for example in social " +
+      "protection, emergency management and customer solutions. Crisis resilience depends on civic engagement.";
+    const found = await guard(everyday);
+    expect(found.map((f) => everyday.slice(f.start, f.end))).toEqual([]);
+    for (const name of ["Valoria", "VNP", "SILVERHAWK", "Okafor", "Samuel Reyes", "PMIA", "Eastmarch", "Port Meridian Immigration Authority", "Helena Varga"]) {
+      expect((await guard(`The proposal was written for ${name}.`)).length, name).toBeGreaterThan(0);
+    }
+
+    // "Valoria" belongs to two documents; deleting one keeps it protected.
+    await docs.deleteDocument(ids["Valoria_Digital_Forensics_Notes.md"], actor);
+    expect((await guard("The proposal was written for Valoria.")).length).toBeGreaterThan(0);
+  }, 300_000);
+});

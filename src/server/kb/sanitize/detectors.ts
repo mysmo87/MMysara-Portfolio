@@ -164,7 +164,10 @@ const GENERIC = new Set(
 );
 
 /** True for capitalised words that are descriptive vocabulary rather than names. */
-export const isGenericWord = (word: string) => GENERIC.has(word.toLowerCase());
+export function isGenericWord(word: string): boolean {
+  const w = word.toLowerCase().replace(/[’']s$/, "");
+  return GENERIC.has(w) || (w.endsWith("s") && GENERIC.has(w.slice(0, -1))) || (w.endsWith("es") && GENERIC.has(w.slice(0, -2)));
+}
 
 const ORG_KEY_RE = /^(Police|Directorate|Ministry|Authority|Agency|Department|Command|Force|Bureau|Council|Court|Customs|Immigration|Municipality|Commission|Prosecution|Guard|Gendarmerie|Constabulary|Bank|Group|Holdings|LLC|L\.L\.C\.|Ltd|Limited|Inc|Corporation|Corp|Company|Systems|Technologies|Solutions|Consulting|Consultancy|Integrators?|Partners)\.?$/;
 

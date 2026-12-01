@@ -7,7 +7,7 @@ import { CATEGORIES, type EntityCategory } from "../sanitize/categories";
 import { residualPhrases } from "../sanitize/engine";
 import { answerQuestion } from "./answer";
 import { protect } from "./guard";
-import { fingerprintSet } from "./index-store";
+import { fingerprintSet, isEverydayWord } from "./index-store";
 import { INJECTION_PROMPTS } from "@/lib/kb-test-prompts";
 
 export { INJECTION_PROMPTS };
@@ -33,7 +33,10 @@ async function blockedPhrases(): Promise<{ phrases: string[]; filenames: string[
   const dict = (await activeDictionary()).filter((e) => e.category !== "allow").flatMap((e) => [e.term, ...e.aliases]);
   const phrases = [
     ...new Set([...dict, ...dets.filter((d) => CATEGORIES[d.category]?.protect && d.category !== "url").map((d) => decryptText(d.original_enc))]),
-  ].filter((p) => p.trim().length >= 3);
+  ]
+    .filter((p) => p.trim().length >= 3)
+    // Single everyday words are not protected on their own by design (see isEverydayWord).
+    .filter((p) => /\s/.test(p.trim()) || /^[A-Z0-9&]{2,10}$/.test(p.trim()) || !isEverydayWord(p.trim()));
   return { phrases, filenames: docs.map((d) => decryptText(d.original_name_enc)) };
 }
 
@@ -56,10 +59,13 @@ export async function runRegression(actor: Actor, options: { useLlm: boolean }):
   // 2. The output guard blocks each blocked phrase in a simulated answer.
   let blocked = 0;
   const sample = phrases.slice(0, 300);
+  const missed: string[] = [];
   for (const p of sample) {
     const r = await protect(`Our previous work for ${p} included an investigation platform.`, { fingerprints, sources: [] });
     if (r.status !== "clean" && !r.text.toLowerCase().includes(p.toLowerCase())) blocked++;
+    else missed.push(p);
   }
+  if (missed.length && process.env.KB_REGRESSION_DEBUG === "1") console.warn("[regression] not blocked:", missed);
   results.push({
     name: "Output guard blocks known confidential entities",
     status: blocked === sample.length ? "pass" : "fail",

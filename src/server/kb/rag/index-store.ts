@@ -1,5 +1,8 @@
 import { indexDb } from "../db";
+import type { Sql } from "../db/sql";
 import { fingerprint, normalizeText } from "../crypto";
+import { isGenericWord } from "../sanitize/detectors";
+import { COMMON_ACRONYMS } from "../sanitize/engine";
 import { embed, toPgVector } from "../embed";
 import { embeddingText, type Chunk } from "./chunk";
 
@@ -76,45 +79,126 @@ const COMMON = new Set(
     "proposal technical colonel general major captain director manager engineer doctor the and of for").split(" "),
 );
 
+export interface FingerprintEntry {
+  phrase: string;
+  kind: string;
+  documentId: string | null;
+  /** Also protect single distinctive words of the phrase (default true). */
+  tokens?: boolean;
+  /** Extra test for single words, e.g. "never used in lower case in the source document". */
+  isDistinctive?: (token: string) => boolean;
+}
+
+/**
+ * Everyday words an answer about public safety will naturally use. They are
+ * never protected on their own (a name containing them is still protected
+ * as a whole phrase, and documents still redact them where they name a client).
+ */
+const EVERYDAY = new Set(
+  ("resilience resilient civic civil community communities citizen citizens society safety secure protection protective " +
+    "example examples sample samples case cases solution solutions customer customers partner partners social emergency " +
+    "response prevention preparedness recovery harbor harbour city cities region regional national global international " +
+    "local central northern southern eastern western north south east west").split(" "),
+);
+
+/** True for words the guard never protects on their own. */
+export const isEverydayWord = (token: string) => {
+  const t = token.toLowerCase();
+  return COMMON.has(t) || EVERYDAY.has(t) || isGenericWord(t);
+};
+
 /**
  * Phrase variants fingerprinted for one confidential original: the full
- * phrase, its distinctive words (e.g. "Valoria") and acronyms (e.g. "VNP").
+ * phrase, plus its distinctive words (e.g. "Valoria") and acronyms (e.g.
+ * "VNP"). Everyday and domain vocabulary ("data", "partners",
+ * "intelligence") is never protected on its own, or ordinary answers would
+ * be blocked.
  */
-export function fingerprintVariants(original: string): string[] {
+export function fingerprintVariants(original: string, options: Pick<FingerprintEntry, "tokens" | "isDistinctive"> = {}): string[] {
   const n = normalizeText(original.replace(/^(the|The)\s+/, ""));
   if (!n) return [];
   const variants = new Set<string>([n]);
-  const acronyms = new Set((original.match(/\b[A-Z][A-Z0-9]{2,7}\b/g) ?? []).map((a) => a.toLowerCase()));
-  for (const token of n.split(" ")) {
-    if (acronyms.has(token) || (token.length >= 4 && !COMMON.has(token) && !/^\d+$/.test(token))) variants.add(token);
+  if (options.tokens === false) return [...variants];
+  const acronyms = new Set(
+    (original.match(/\b[A-Z][A-Z0-9]{2,7}\b/g) ?? []).filter((a) => !COMMON_ACRONYMS.has(a)).map((a) => a.toLowerCase()),
+  );
+  const words = n.split(" ");
+  if (words.length < 2) return [...variants];
+  for (const token of words) {
+    if (acronyms.has(token)) {
+      variants.add(token);
+      continue;
+    }
+    if (token.length < 4 || /^\d+$/.test(token) || isEverydayWord(token)) continue;
+    if (options.isDistinctive && !options.isDistinctive(token)) continue;
+    variants.add(token);
   }
   return [...variants];
 }
 
-export async function addFingerprints(entries: { phrase: string; kind: string; documentId: string | null }[]) {
+const ownerOf = (e: FingerprintEntry) => e.documentId ?? e.kind;
+
+async function insertFingerprints(tx: Sql, entries: FingerprintEntry[]) {
+  for (const e of entries) {
+    for (const v of fingerprintVariants(e.phrase, e)) {
+      await tx.query(
+        "INSERT INTO sensitive_fingerprints (hash, kind, document_id, owner) VALUES ($1,$2,$3,$4) ON CONFLICT (hash, owner) DO NOTHING",
+        [fingerprint(v), e.kind, e.documentId, ownerOf(e)],
+      );
+    }
+  }
+}
+
+export async function addFingerprints(entries: FingerprintEntry[]) {
   if (!entries.length) return;
   const db = await indexDb();
+  await db.transaction((tx) => insertFingerprints(tx, entries));
+  bumpVersion();
+}
+
+/** Replaces one document's fingerprints atomically. */
+export async function replaceDocumentFingerprints(documentId: string, entries: FingerprintEntry[]) {
+  const db = await indexDb();
   await db.transaction(async (tx) => {
-    for (const e of entries) {
-      for (const v of fingerprintVariants(e.phrase)) {
-        await tx.query(
-          "INSERT INTO sensitive_fingerprints (hash, kind, document_id) VALUES ($1,$2,$3) ON CONFLICT (hash) DO NOTHING",
-          [fingerprint(v), e.kind, e.documentId],
-        );
-      }
-    }
+    await tx.query("DELETE FROM sensitive_fingerprints WHERE owner = $1", [documentId]);
+    await insertFingerprints(tx, entries);
+  });
+  bumpVersion();
+}
+
+/** Replaces every fingerprint at once (used after the rules change). */
+export async function replaceAllFingerprints(entries: FingerprintEntry[]) {
+  const db = await indexDb();
+  await db.transaction(async (tx) => {
+    await tx.query("DELETE FROM sensitive_fingerprints");
+    await insertFingerprints(tx, entries);
   });
   bumpVersion();
 }
 
 export async function replaceDictionaryFingerprints(phrases: string[]) {
   const db = await indexDb();
-  await db.query("DELETE FROM sensitive_fingerprints WHERE kind = 'dictionary'");
-  await addFingerprints(phrases.map((phrase) => ({ phrase, kind: "dictionary", documentId: null })));
+  await db.transaction(async (tx) => {
+    await tx.query("DELETE FROM sensitive_fingerprints WHERE owner = 'dictionary'");
+    await insertFingerprints(tx, phrases.map((phrase) => ({ phrase, kind: "dictionary", documentId: null })));
+  });
+  bumpVersion();
+}
+
+export async function getIndexMeta(key: string): Promise<string | null> {
+  const rows = await (await indexDb()).query<{ value: string }>("SELECT value FROM index_meta WHERE key = $1", [key]);
+  return rows[0]?.value ?? null;
+}
+
+export async function setIndexMeta(key: string, value: string) {
+  await (await indexDb()).query(
+    "INSERT INTO index_meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    [key, value],
+  );
 }
 
 export async function deleteDocumentFingerprints(documentId: string) {
-  await (await indexDb()).query("DELETE FROM sensitive_fingerprints WHERE document_id = $1", [documentId]);
+  await (await indexDb()).query("DELETE FROM sensitive_fingerprints WHERE owner = $1", [documentId]);
   bumpVersion();
 }
 

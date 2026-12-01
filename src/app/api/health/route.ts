@@ -30,7 +30,12 @@ export async function GET() {
   }
   const healthy = knowledgeBase === "ok" || knowledgeBase === "not_configured";
   return Response.json(
-    { status: healthy ? "ok" : "degraded", checks: { app: "ok", knowledgeBase } },
+    {
+      status: healthy ? "ok" : "degraded",
+      checks: { app: "ok", knowledgeBase },
+      // Deployed commit (set by the hosting platform; the repository is public).
+      build: (process.env.RENDER_GIT_COMMIT ?? process.env.SOURCE_COMMIT ?? "").slice(0, 7) || null,
+    },
     { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

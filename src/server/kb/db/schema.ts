@@ -226,5 +226,14 @@ export function indexMigrations(dimensions: number): string[] {
     );
       CREATE INDEX answer_traces_at_idx ON answer_traces (at);
     `,
+    // A phrase can belong to several documents: ownership is per document,
+    // so deleting one document never removes another document's protection.
+    `
+    ALTER TABLE sensitive_fingerprints ADD COLUMN IF NOT EXISTS owner text NOT NULL DEFAULT '';
+    UPDATE sensitive_fingerprints SET owner = coalesce(document_id, kind);
+    ALTER TABLE sensitive_fingerprints DROP CONSTRAINT IF EXISTS sensitive_fingerprints_pkey;
+    CREATE UNIQUE INDEX IF NOT EXISTS sensitive_fingerprints_hash_owner ON sensitive_fingerprints (hash, owner);
+    CREATE INDEX IF NOT EXISTS sensitive_fingerprints_hash ON sensitive_fingerprints (hash);
+    `,
   ];
 }

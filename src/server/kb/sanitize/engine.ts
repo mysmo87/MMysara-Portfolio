@@ -61,7 +61,7 @@ const priorityOf = (c: Candidate) => (c.detector === "regex" && STRUCTURAL.inclu
 
 const AUTO_THRESHOLD = 0.8;
 
-const COMMON_ACRONYMS = new Set(
+export const COMMON_ACRONYMS = new Set(
   ("API PNR GDPR KPI ERP GIS OCR NLP SLA SOP RFP RFQ RFI ITT EOI BOQ LLC LTD INC USD AED SAR EUR GBP PDF DOCX PPTX XLSX CSV " +
     "SQL ETL AWS GCP IOT CCTV ANPR LPR CAD RMS HR IT AI ML LLM RAG GPU CPU SSD NAS SAN VPN DNS LAN WAN SOC SIEM IAM SSO MFA " +
     "UAT POC MVP CEO CTO CIO CISO PMO FAQ DRAFT FINAL TECH TEAM OSINT HUMINT SIGINT GEOINT CSAM AML KYC CDR IMSI NDA SOW ICT").split(" "),
@@ -135,6 +135,20 @@ function distinctiveTokens(name: string): string[] {
     .filter((w) => !/^(City|Port|Harbor|Harbour|North|South|East|West|New|Saint|Project|Programme|Program|Operation|Initiative|Proposal|Technical|National|General|Federal|Central|Police|Ministry|Authority|Agency|Department|Directorate|Command|Force|Systems|Technologies|Solutions|Consulting|Integration|Services|Group|Holdings|Limited|Company|Corporation|Office|Council|Court|Customs|Immigration|Interior|Justice|Security|Public|Affairs|Residency|Foreigners|Border|Smart|Digital|Strategic)$/.test(w));
 }
 
+/**
+ * Lower-case words a text uses as ordinary vocabulary. Email addresses,
+ * links and host names are ignored: "samuel.reyes@example" does not make
+ * "Reyes" an ordinary word.
+ */
+export function lowercaseVocabulary(text: string, into = new Set<string>()): Set<string> {
+  const prose = text
+    .replace(/\S+@\S+/g, " ")
+    .replace(/(?:https?:\/\/|www\.)\S+/gi, " ")
+    .replace(/\b[\w-]+(?:\.[\w-]+)+\b/g, " ");
+  for (const w of prose.match(/\b[a-z][a-z'’-]{2,}\b/g) ?? []) into.add(w);
+  return into;
+}
+
 export interface DetectOptions {
   dictionary: DictionaryEntry[];
 }
@@ -146,7 +160,8 @@ export function detectDocument(units: TextUnit[], options: DetectOptions): Detec
 
   // Words the document itself uses in lower case are vocabulary, not names
   // ("Data" in a company name, "Field Operating Centre" as a facility type).
-  const lowercaseWords = new Set(units.flatMap((u) => u.text.match(/\b[a-z][a-z'’-]{2,}\b/g) ?? []));
+  const lowercaseWords = new Set<string>();
+  for (const u of units) lowercaseVocabulary(u.text, lowercaseWords);
   const isProperOnly = (w: string) => !lowercaseWords.has(w.toLowerCase());
   const descriptive = (phrase: string) =>
     phrase
