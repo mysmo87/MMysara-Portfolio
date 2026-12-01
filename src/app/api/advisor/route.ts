@@ -12,19 +12,38 @@ import {
   MAX_MESSAGE_CHARS,
 } from "@/server/advisor/validate";
 import type { AdvisorErrorCode, AdvisorStatus } from "@/lib/advisor-types";
+import { kbConfigProblems } from "@/server/kb/config";
+import { hashClient } from "@/server/kb/crypto";
+import { answerQuestion } from "@/server/kb/rag/answer";
+import { publishedChunkCount } from "@/server/kb/rag/index-store";
 
 const noStore = { "Cache-Control": "no-store" };
 
 const fail = (status: number, code: AdvisorErrorCode, message: string, headers: Record<string, string> = {}) =>
   Response.json({ code, error: message }, { status, headers: { ...noStore, ...headers } });
 
-function status(): AdvisorStatus {
+/**
+ * Published chunks in the knowledge index (0 when the knowledge base is not
+ * configured). The public advisor only ever reads the public index.
+ */
+async function publishedKnowledge(): Promise<number> {
+  if (kbConfigProblems().length) return 0;
+  try {
+    return await publishedChunkCount();
+  } catch (err) {
+    console.warn(`[advisor] knowledge index unavailable: ${String(err).slice(0, 120)}`);
+    return 0;
+  }
+}
+
+async function status(): Promise<AdvisorStatus> {
   const config = advisorConfig();
   const kb = knowledgeBase(config.includeDraft);
+  const indexed = await publishedKnowledge();
   const configured = isConfigured(config);
   const reason = !configured
     ? "provider_not_configured"
-    : kb.substantiveCount === 0
+    : kb.substantiveCount === 0 && indexed === 0
       ? "no_approved_knowledge"
       : null;
   return {
@@ -34,6 +53,7 @@ function status(): AdvisorStatus {
       approved: kb.approvedCount,
       total: kb.totalCount,
       draftIncluded: config.includeDraft,
+      publishedChunks: indexed,
     },
     limits: { maxMessageChars: MAX_MESSAGE_CHARS, maxHistory: MAX_HISTORY },
   };
@@ -42,7 +62,7 @@ function status(): AdvisorStatus {
 /** Reports whether the advisor is live or in its prototype state. */
 export async function GET() {
   await connection();
-  return Response.json(status(), { headers: noStore });
+  return Response.json(await status(), { headers: noStore });
 }
 
 function clientKey(request: NextRequest): string {
@@ -84,7 +104,7 @@ export async function POST(request: NextRequest) {
     return fail(400, "invalid_request", message);
   }
 
-  const current = status();
+  const current = await status();
   if (current.mode !== "live") {
     return fail(
       503,
@@ -108,8 +128,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const kb = knowledgeBase(config.includeDraft);
   const solution = parsed.data.solution ? solutionBySlug(parsed.data.solution) : undefined;
+
+  // Retrieval-augmented path when approved knowledge has been published.
+  if (current.knowledge.publishedChunks > 0) {
+    const out = await answerQuestion({
+      messages: parsed.data.messages,
+      solution: solution ? { slug: solution.slug, name: solution.name } : undefined,
+      scope: "published",
+      channel: "public",
+      clientHash: hashClient(clientKey(request)),
+    });
+    if (out.error || !out.reply) {
+      return fail(503, "unavailable", "The AI Advisor is temporarily unavailable. Please try again later.");
+    }
+    return Response.json({ reply: out.reply, references: out.references }, { headers: noStore });
+  }
+
+  const kb = knowledgeBase(config.includeDraft);
   const result = await askClaude({
     config,
     system: systemInstructions(renderKnowledge(kb.documents)),

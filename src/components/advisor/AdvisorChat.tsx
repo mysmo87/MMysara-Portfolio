@@ -16,7 +16,7 @@ interface AdvisorChatProps {
 const STATIC_STATUS: AdvisorStatus = {
   mode: "prototype",
   reason: "static_deployment",
-  knowledge: { approved: 0, total: 0, draftIncluded: false },
+  knowledge: { approved: 0, total: 0, draftIncluded: false, publishedChunks: 0 },
   limits: { maxMessageChars: 1000, maxHistory: 12 },
 };
 
@@ -147,9 +147,9 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
         const res = await fetch("/api/advisor", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history, solution: activeContext?.slug }),
+          body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), solution: activeContext?.slug }),
         });
-        const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; code?: string };
+        const data = (await res.json().catch(() => ({}))) as { reply?: string; references?: string[]; error?: string; code?: string };
         if (!res.ok || !data.reply) {
           if (data.code === "not_configured") {
             setStatus((s) => (s ? { ...s, mode: "prototype" } : s));
@@ -159,7 +159,7 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
           setError(data.error ?? "The AI Advisor is temporarily unavailable.");
           return;
         }
-        setMessages([...next, { role: "assistant", content: data.reply }]);
+        setMessages([...next, { role: "assistant", content: data.reply, references: data.references }]);
       } catch {
         setMessages(next.slice(0, -1));
         setInput(content);
@@ -254,6 +254,16 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
               <div key={i} className="max-w-[92%] border-l border-gold/50 pl-4 text-sm leading-relaxed text-silver">
                 <span className="sr-only">Advisor: </span>
                 <FormattedText text={m.content} />
+                {m.references && m.references.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="meta text-[10px]">Grounded in</span>
+                    {m.references.map((r) => (
+                      <span key={r} className="rounded-full border border-line px-2.5 py-1 text-[11px] text-silver">
+                        {r}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             ),
           )}

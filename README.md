@@ -1,7 +1,8 @@
 # Mohamed Mysara · Independent Strategic Advisory
 
-Version 1 of a cinematic personal advisory website for law enforcement intelligence, artificial
-intelligence and public safety transformation.
+A cinematic personal advisory website for law enforcement intelligence, artificial intelligence
+and public safety transformation, with a secure knowledge base (version 1.1) that powers the
+AI Advisor through retrieval-augmented generation.
 
 > **Not for public deployment yet.** All public content and the AI Advisor knowledge base are
 > drafts that need explicit approval. Pages are served with `noindex` until `SITE_INDEXABLE=true`.
@@ -22,6 +23,23 @@ intelligence and public safety transformation.
 | Get in Touch | Functional. Contact channels are hidden until configured. |
 | Solution imagery | Art-directed vector plates. Licensed photography can replace each plate (see below). |
 
+## Version 1.1 status: knowledge base and RAG
+
+| Area | Status |
+| --- | --- |
+| Administration portal (`/admin`): sign-in, roles, dashboard, documents, review, dictionary, playground, audit log | Functional in server mode. Not included in the GitHub Pages build. |
+| Ingestion: PDF, DOCX, PPTX, XLSX, TXT, MD, OCR for scanned PDFs (English and Arabic) | Functional |
+| Local confidentiality detection and sanitization, encrypted confidential dictionary | Functional. Heuristic: every document still requires human review. |
+| Lifecycle, side-by-side review, manual edits, versions, re-processing, deletion | Functional |
+| Classification to the 17 solutions, six domains and three axes; coverage matrix | Functional |
+| pgvector index (embedded PGlite or PostgreSQL), hybrid retrieval, output guard | Functional |
+| Public AI Advisor answering from published knowledge | Wired and tested up to the model call. Live answers need `ANTHROPIC_API_KEY`; until then the advisor stays in its prototype state. |
+| Regression suite (leakage, prompt injection) | Functional; injection prompts run end to end once a model is connected. |
+
+Details: [docs/RAG_ARCHITECTURE.md](docs/RAG_ARCHITECTURE.md) and
+[docs/RAG_SETUP.md](docs/RAG_SETUP.md). Only synthetic documents with fictional organizations
+(`samples/synthetic/`) have been processed.
+
 ## Getting started
 
 Requirements: Node.js 20.9 or later (developed on Node 22).
@@ -38,23 +56,36 @@ npm run dev                  # http://localhost:3000
 | `npm run build` / `npm run start` | Production build and server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Route type generation and TypeScript check |
-| `npm test` | Unit tests (Vitest) |
+| `npm test` | Unit, pipeline and auth tests (Vitest) |
 | `npm run generate:map` | Regenerates the world map dot data |
+| `npm run build:static` | Static export for GitHub Pages (excludes the portal and APIs) |
+| `npm run kb:keys` | Prints new knowledge base keys |
+| `npm run kb:create-user` | Creates a portal user |
+| `npm run kb:worker` | Ingestion worker for the PostgreSQL provider |
+| `npm run kb:regression` | Confidentiality regression suite (non-zero exit on failure) |
+| `npm run kb:samples` | Regenerates the synthetic sample documents |
 
 ## Project structure
 
 ```
 src/
-  app/                      Routes (Next.js App Router) and API route handlers
-    api/news/route.ts       Intelligence News feed for the ticker
-    api/advisor/route.ts    AI Advisor status and conversation endpoint
-  components/               Presentation only (shell, solutions, ecosystem, strategy, advisor, ui)
+  app/(site)/               Public pages
+  app/admin/                Administration portal pages (server mode only)
+  app/api/news/route.ts     Intelligence News feed for the ticker
+  app/api/advisor/route.ts  AI Advisor status and conversation endpoint
+  app/api/admin/            Administration APIs (each authenticates itself)
+  proxy.ts                  Redirects unauthenticated portal visitors to the sign-in page
+  components/               Presentation (shell, solutions, ecosystem, strategy, advisor, admin, ui)
   content/                  All editable content and configuration (no code changes needed)
   lib/                      Types shared between server and browser
   server/news/              Feed fetching, parsing, de-duplication and caching
-  server/advisor/           Knowledge base, prompt, provider, validation and rate limiting
-scripts/                    Build-time helpers (world map generation)
-tests/                      Unit tests
+  server/advisor/           Site knowledge, prompt, provider, validation and rate limiting
+  server/kb/                Knowledge base: auth, ingestion, sanitization, classification,
+                            databases, indexing, retrieval, output guard
+docs/                       Knowledge base architecture and setup
+samples/synthetic/          Fictional documents for testing the knowledge base
+scripts/                    Build helpers and knowledge base command-line tools
+tests/                      Unit and integration tests
 ```
 
 ## Editing content
@@ -110,6 +141,7 @@ See `.env.example`. All variables are read on the server; none are exposed to th
 | `ADVISOR_RATE_LIMIT_MAX` / `_WINDOW_SECONDS` | `12` / `600` | Requests per visitor per window |
 | `ADVISOR_DAILY_REQUEST_CAP` | `500` | Global daily request cap |
 | `ADVISOR_INCLUDE_DRAFT_KNOWLEDGE` | `false` | Internal review only; never enable on a public deployment |
+| `KB_*`, `ADMIN_*` | see setup guide | Knowledge base keys, databases, embeddings, OCR, limits and retention. Full table in [docs/RAG_SETUP.md](docs/RAG_SETUP.md#9-environment-variables) |
 
 ## Intelligence News
 
@@ -144,6 +176,12 @@ To activate for internal review: set `ADVISOR_PROVIDER=anthropic`, `ANTHROPIC_AP
 approve knowledge items or temporarily set `ADVISOR_INCLUDE_DRAFT_KNOWLEDGE=true` in a private
 environment.
 
+**With the knowledge base.** Once at least one document is published from the portal, the advisor
+answers from retrieved, sanitized knowledge: hybrid retrieval over the public index, grounded
+answers with anonymized references, and an output guard that checks every answer for confidential
+names, filenames, sensitive patterns and verbatim reconstruction before it is shown. The public
+route can only read the public index; a test fails if it ever imports the private store.
+
 ## Accessibility and motion
 
 Keyboard navigation throughout (menu focus trap and Escape, tab panels with arrow keys, journey
@@ -170,8 +208,13 @@ branch, every three hours (to refresh the news snapshot) and on demand. In this 
 To build the static site locally: `npm run news:snapshot` then
 `NEXT_PUBLIC_BASE_PATH=/MMysara-Portfolio npm run build:static` (output in `out/`).
 
+The static build removes the administration portal, its APIs and the proxy before exporting, so
+none of them exist on GitHub Pages.
+
 **Server (Node.js).** `npm run build` and `npm run start`, or any host that runs Next.js. This mode
-enables the live news API, the AI Advisor endpoint and the security headers.
+enables the live news API, the AI Advisor endpoint, the knowledge base and portal, and the security
+headers. Follow the hosting checklist in [docs/RAG_SETUP.md](docs/RAG_SETUP.md) and do not expose it
+publicly without authorization.
 
 ## Known limitations
 
@@ -179,3 +222,5 @@ enables the live news API, the AI Advisor endpoint and the security headers.
   page is streamed.
 - The news feeds could not be reached from the build environment, so live parsing has been
   verified with unit tests rather than against the real feeds.
+- Knowledge base limitations are listed in
+  [docs/RAG_ARCHITECTURE.md](docs/RAG_ARCHITECTURE.md#12-known-limitations).

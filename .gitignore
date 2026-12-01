@@ -49,3 +49,8 @@ next-env.d.ts
 # generated for static deployments
 /public/news-snapshot.json
 /.api-routes-parked/
+
+# local scratch files
+/.scratch/
+# knowledge base data (encrypted originals, embedded databases)
+/.data/

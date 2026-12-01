@@ -1,0 +1,20 @@
+OPEN SOURCE INTELLIGENCE FOR IMMIGRATION ASSESSMENTS
+
+Client: Harbor City Constabulary
+Prepared by: Inspector Tomas Lindqvist
+
+1. CONTEXT
+
+Officers increasingly rely on publicly available information in some immigration assessments, but collection is inconsistent and poorly documented.
+
+2. PROPOSED APPROACH
+
+A governed OSINT capability will help authorized officers collect lawfully accessible open-source information with recorded justification, verify entities, assess source reliability and keep full provenance for every item collected. Translation and summarization support officer review.
+
+3. GOVERNANCE
+
+Necessity and proportionality are assessed for each case. Collection is limited to lawfully accessible information, and regular compliance reviews check that the capability is used as intended. Officers decide what is relevant; no automated output is treated as a conclusion about an individual.
+
+4. SENSITIVE ANNEX
+
+Undercover officers will use call signs HARBOR-7 and HARBOR-9 when coordinating with informants.

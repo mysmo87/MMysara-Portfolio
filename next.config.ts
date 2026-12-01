@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
   cacheComponents: !isStatic,
   partialPrefetching: !isStatic,
   poweredByHeader: false,
+  // Loaded from node_modules at runtime (WebAssembly, native drivers, PDF engine).
+  serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-pgvector", "pg", "unpdf", "mammoth"],
   turbopack: {
     rules: {
       "*.css": {

@@ -1,19 +1,29 @@
-// Static export for GitHub Pages. API routes need a server, so they are set
-// aside for the duration of the build and restored afterwards.
+// Static export for GitHub Pages. Server-only parts (API routes, the private
+// administration portal and its proxy) are set aside for the duration of the
+// build and restored afterwards, so they are never part of the public site.
 // Usage: NEXT_PUBLIC_BASE_PATH=/repo-name npm run build:static
 import { execSync } from "node:child_process";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync } from "node:fs";
+import path from "node:path";
 
-const api = "src/app/api";
-const parked = ".api-routes-parked";
-if (existsSync(parked)) throw new Error(`${parked} exists; restore it to ${api} first.`);
+const parkDir = ".api-routes-parked";
+const serverOnly = ["src/app/api", "src/app/admin", "src/proxy.ts"];
+if (existsSync(parkDir)) throw new Error(`${parkDir} exists; restore its contents first.`);
+mkdirSync(parkDir);
 
-renameSync(api, parked);
+const parked = [];
+for (const p of serverOnly) {
+  if (!existsSync(p)) continue;
+  const target = path.join(parkDir, p.replace(/[/\\]/g, "__"));
+  renameSync(p, target);
+  parked.push([p, target]);
+}
 try {
   execSync("npx next build", {
     stdio: "inherit",
     env: { ...process.env, NEXT_PUBLIC_STATIC_EXPORT: "true" },
   });
 } finally {
-  renameSync(parked, api);
+  for (const [original, target] of parked) renameSync(target, original);
+  execSync(`rm -rf ${parkDir}`);
 }

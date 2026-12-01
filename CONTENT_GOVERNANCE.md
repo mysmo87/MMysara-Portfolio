@@ -37,3 +37,35 @@ publication.
 - Imagery is licensed and free of insignia, government logos, landmarks and country-specific
   identities.
 - Nothing in `src/content/` is confidential: the AI Advisor can use anything that is approved.
+
+## Knowledge base documents (version 1.1)
+
+Documents uploaded to the administration portal follow a stricter workflow, because they start
+from material that may be confidential.
+
+**Before uploading**
+
+- Upload only documents you have the legal right and authorization to use. Anonymization alone
+  does not make confidential or proprietary material suitable for public use.
+- Never upload documents containing confidential customer information you are not permitted to
+  share, even with the intention of sanitizing them.
+- Add every customer, partner, person, project and system name you know of to the confidential
+  dictionary first.
+
+**Review**
+
+1. Decide every detection. Unreviewed low-confidence detections are redacted by default.
+2. Read every sanitized section in full. Check filenames, headings, tables, captions, speaker
+   notes and OCR text, not just body paragraphs.
+3. Reject sections that describe operational procedures, investigative techniques, commercial
+   terms, pricing, credentials or internal infrastructure, even after sanitization.
+4. Set the evidence type honestly. Use "verified outcome" only when the result is verified and
+   approved for publication; otherwise the advisor presents content as proposed or expected.
+5. Approve, index, and test in the playground with the "indexed" scope.
+6. Publish only after the playground and regression suite show nothing identifying.
+
+**Separation of duties.** Reviewers can approve; only administrators can publish or delete.
+Where possible, the person who publishes should not be the person who uploaded the document.
+
+**Withdrawal.** Archive a document to remove it from the public advisor immediately, or delete it
+to remove its chunks, embeddings, fingerprints and stored files.

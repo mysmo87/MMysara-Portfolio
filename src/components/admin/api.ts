@@ -1,0 +1,33 @@
+"use client";
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+/**
+ * Fetch wrapper for the administration API. Sends the portal header that the
+ * server requires on every mutating request, and returns parsed JSON.
+ */
+export async function adminFetch<T = Record<string, unknown>>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("x-kb-admin", "1");
+  let body = init.body;
+  if (init.json !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(init.json);
+  }
+  const res = await fetch(url, { ...init, headers, body, cache: "no-store", credentials: "same-origin" });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (res.status === 401 && !url.includes("/auth/login")) {
+    window.dispatchEvent(new Event("kb:unauthorized"));
+  }
+  if (!res.ok) throw new ApiError(data.error ?? `Request failed (${res.status}).`, res.status);
+  return data;
+}
+
+export const formatDate = (iso: string | null | undefined) =>
+  iso ? new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "";
+
+export const formatBytes = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);

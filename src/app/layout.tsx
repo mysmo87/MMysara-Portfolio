@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
-import { AdvisorLauncher } from "@/components/advisor/AdvisorLauncher";
-import { CinematicBackdrop } from "@/components/shell/CinematicBackdrop";
-import { NewsTicker } from "@/components/shell/NewsTicker";
-import { SiteHeader } from "@/components/shell/SiteHeader";
 import { brand } from "@/content/brand";
 import "./globals.css";
 
@@ -32,26 +28,10 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${dmSans.variable} ${plexMono.variable}`}>
-      <body className="min-h-dvh bg-midnight text-ivory antialiased">
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
-        <CinematicBackdrop />
-        <div className="relative z-10 flex min-h-dvh flex-col">
-          {/* The news ticker is always the topmost element, above the header. */}
-          <div className="sticky top-0 z-40">
-            <NewsTicker />
-            <SiteHeader />
-          </div>
-          <main id="main" className="relative flex flex-1 flex-col">
-            {children}
-          </main>
-        </div>
-        <AdvisorLauncher />
-      </body>
+      <body className="min-h-dvh bg-midnight text-ivory antialiased">{children}</body>
     </html>
   );
 }
