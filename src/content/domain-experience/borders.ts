@@ -4,6 +4,11 @@ import type { DomainExperience } from "./types";
 export const borders: DomainExperience = {
   id: "borders",
   status: "draft",
+  photo: {
+    src: "/images/domains/borders.jpg",
+    alt: "Aircraft gates at an airport at night, seen in a long exposure",
+    credit: { author: "Andrew Heneen", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", page: "https://commons.wikimedia.org/wiki/File:Airside_F_at_Tampa_International_Airport_nighttime_long_exposure.jpg", changes: "signs and an airline marking blurred" },
+  },
   headline: "Facilitate the many, focus on the few.",
   overview:
     "Border agencies must keep legitimate travel and trade moving while identifying the small number of people, companies and movements that need closer attention. Intelligence used before arrival, rather than at the counter, makes both possible.",

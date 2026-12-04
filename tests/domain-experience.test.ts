@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { domains } from "@/content/domains";
 import { domainExperiences, type DomainExperience } from "@/content/domain-experience";
@@ -63,6 +65,14 @@ describe("domain experience content", () => {
         const own = new Set(solutions.filter((s) => s.domain === d.id).map((s) => s.slug));
         const refs = [...d.architecture.nodes.flatMap((n) => n.solutions ?? []), ...d.examples.flatMap((e) => e.solutions)];
         for (const r of refs) expect(own.has(r), r).toBe(true);
+      });
+
+      it("credits any photograph and ships the file", () => {
+        if (!d.photo) return;
+        expect(existsSync(path.join(process.cwd(), "public", d.photo.src))).toBe(true);
+        expect(d.photo.alt.length).toBeGreaterThan(10);
+        for (const v of [d.photo.credit.author, d.photo.credit.license, d.photo.credit.licenseUrl, d.photo.credit.page]) expect(v.length).toBeGreaterThan(2);
+        expect(d.photo.credit.page).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
       });
 
       it("sources every external example", () => {

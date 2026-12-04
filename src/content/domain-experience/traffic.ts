@@ -4,6 +4,11 @@ import type { DomainExperience } from "./types";
 export const traffic: DomainExperience = {
   id: "traffic",
   status: "draft",
+  photo: {
+    src: "/images/domains/traffic.jpg",
+    alt: "Light trails from traffic on a highway at night",
+    credit: { author: "Jamie Street", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", page: "https://commons.wikimedia.org/wiki/File:Highway_light_trains_at_night_(Unsplash).jpg" },
+  },
   headline: "Safer roads and ready forces, guided by evidence.",
   overview:
     "Road safety and police operations both depend on putting limited resources where risk is highest. Combining crash, enforcement and operational data helps leaders target prevention, plan deployments and measure what works.",

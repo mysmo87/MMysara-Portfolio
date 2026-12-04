@@ -70,6 +70,7 @@ export default async function DomainPage(props: PageProps<"/domains/[id]">) {
                 <a href={exp.photo.credit.page} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                   Wikimedia Commons
                 </a>
+                {exp.photo.credit.changes ? `; ${exp.photo.credit.changes}` : ""}
               </figcaption>
             )}
           </figure>

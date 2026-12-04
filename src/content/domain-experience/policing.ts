@@ -4,6 +4,11 @@ import type { DomainExperience } from "./types";
 export const policing: DomainExperience = {
   id: "policing",
   status: "draft",
+  photo: {
+    src: "/images/domains/policing.jpg",
+    alt: "Close-up of the ridges of a fingerprint",
+    credit: { author: "Jovonni Pharr", license: "CC BY 3.0", licenseUrl: "https://creativecommons.org/licenses/by/3.0/", page: "https://commons.wikimedia.org/wiki/File:Finger_Print_Zoom_01_(203533181).jpeg", changes: "watermark removed" },
+  },
   headline: "From scattered records to connected intelligence.",
   overview:
     "Investigations now span devices, financial flows, laboratories and borders. The opportunity is to connect cases, evidence and entities lawfully and traceably, so investigators spend less time searching and more time judging what the evidence means.",

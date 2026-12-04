@@ -4,6 +4,11 @@ import type { DomainExperience } from "./types";
 export const justice: DomainExperience = {
   id: "justice",
   status: "draft",
+  photo: {
+    src: "/images/domains/justice.jpg",
+    alt: "A gavel resting on a courtroom bench",
+    credit: { author: "U.S. Air Force photo by Airman 1st Class Grace Lee", license: "Public domain", licenseUrl: "https://commons.wikimedia.org/wiki/File:Air_Force_gavel_(cropped).JPG", page: "https://commons.wikimedia.org/wiki/File:Air_Force_gavel_(cropped).JPG", changes: "lettering on the bench blurred" },
+  },
   headline: "Timely justice and earlier support for those at risk.",
   overview:
     "Courts and social services both carry heavy caseloads with limited visibility of what lies ahead. Better use of existing data can help plan court capacity and identify children and families who need support sooner, always with professionals making the decisions.",

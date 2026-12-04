@@ -87,7 +87,8 @@ export interface OutlookHorizon {
 export interface DomainPhoto {
   src: string;
   alt: string;
-  credit: { author: string; license: string; licenseUrl: string; page: string };
+  /** `changes` notes edits made to the original (required by CC BY licences when modified). */
+  credit: { author: string; license: string; licenseUrl: string; page: string; changes?: string };
 }
 
 export interface DomainExperience {

@@ -81,18 +81,24 @@ export default function DomainsPage() {
         <div className="mt-10 flex flex-wrap items-center gap-4">
           <DraftBadge status={domainExperiences.some((d) => d.status === "draft") ? "draft" : "approved"} />
           {credited.length > 0 && (
-            <p className="text-xs leading-relaxed text-muted">
-              Photography:{" "}
-              {credited.map((d, i) => (
-                <span key={d.id} className="whitespace-nowrap">
-                  {domainById(d.id).shortName}, {d.photo!.credit.author},{" "}
-                  <a href={d.photo!.credit.licenseUrl} className="underline-offset-2 hover:underline" target="_blank" rel="noopener noreferrer">
-                    {d.photo!.credit.license}
-                  </a>
-                  {i < credited.length - 1 ? "; " : "."}
-                </span>
-              ))}
-            </p>
+            <div className="min-w-0 basis-full">
+              <p className="meta mb-2">Photography</p>
+              <ul className="space-y-1 text-xs leading-relaxed text-muted">
+                {credited.map((d) => (
+                  <li key={d.id}>
+                    {domainById(d.id).shortName}: {d.photo!.credit.author},{" "}
+                    <a href={d.photo!.credit.licenseUrl} className="underline-offset-2 hover:underline" target="_blank" rel="noopener noreferrer">
+                      {d.photo!.credit.license}
+                    </a>
+                    , via{" "}
+                    <a href={d.photo!.credit.page} className="underline-offset-2 hover:underline" target="_blank" rel="noopener noreferrer">
+                      Wikimedia Commons
+                    </a>
+                    {d.photo!.credit.changes ? `; ${d.photo!.credit.changes}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </section>

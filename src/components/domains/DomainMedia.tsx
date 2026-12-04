@@ -20,7 +20,11 @@ export function DomainMedia({
   const domain = domainById(experience.id);
   if (experience.photo) {
     return (
-      <Image src={assetPath(experience.photo.src)} alt={experience.photo.alt} fill sizes={sizes} priority={priority} className="object-cover" />
+      <>
+        <Image src={assetPath(experience.photo.src)} alt={experience.photo.alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        {/* A light tint keeps bright photographs in step with the site's night palette. */}
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-midnight/25 via-midnight/10 to-midnight/45" />
+      </>
     );
   }
   const lead = solutionsByDomain(experience.id)[0];

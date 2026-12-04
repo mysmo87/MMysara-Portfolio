@@ -4,6 +4,11 @@ import type { DomainExperience } from "./types";
 export const crisis: DomainExperience = {
   id: "crisis",
   status: "draft",
+  photo: {
+    src: "/images/domains/crisis.jpg",
+    alt: "The eye of a hurricane seen from the International Space Station",
+    credit: { author: "Alexander Gerst, NASA", license: "Public domain", licenseUrl: "https://commons.wikimedia.org/wiki/File:Staring_Down_Hurricane_Florence.jpg", page: "https://commons.wikimedia.org/wiki/File:Staring_Down_Hurricane_Florence.jpg" },
+  },
   headline: "Earlier warning, coordinated response.",
   overview:
     "Floods, storms and other hazards are becoming more frequent and more costly. Combining forecasts, sensors and maps with operational data helps authorities warn earlier, position resources before an event and coordinate response across agencies.",
