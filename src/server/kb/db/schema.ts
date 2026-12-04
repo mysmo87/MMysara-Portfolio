@@ -166,6 +166,35 @@ export const privateMigrations: string[] = [
     created_at timestamptz NOT NULL DEFAULT now()
   );
   `,
+  // Two-step sign-in: authenticator secrets (encrypted), single-use recovery
+  // codes (keyed hashes), short-lived sign-in challenges, and a flag that
+  // marks sessions created after a verified second step.
+  `
+  ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_secret text;
+  ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_enabled_at timestamptz;
+  ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_last_step bigint;
+  ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS mfa boolean NOT NULL DEFAULT false;
+  CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+    code_hash text NOT NULL,
+    used_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS admin_recovery_codes_user_idx ON admin_recovery_codes (user_id);
+  CREATE TABLE IF NOT EXISTS admin_login_challenges (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+    purpose text NOT NULL CHECK (purpose IN ('verify', 'enroll')),
+    secret text,
+    attempts int NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    client_hash text
+  );
+  CREATE INDEX IF NOT EXISTS admin_login_challenges_user_idx ON admin_login_challenges (user_id);
+  `,
 ];
 
 export function indexMigrations(dimensions: number): string[] {

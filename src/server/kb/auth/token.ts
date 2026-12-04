@@ -15,22 +15,39 @@ function secret(): Buffer | null {
   return buf.length === 32 ? buf : null;
 }
 
-const mac = (key: Buffer, value: string) => createHmac("sha256", key).update(`session:${value}`).digest("base64url");
+/** Short-lived cookie that carries a pending two-step sign-in challenge. */
+export const CHALLENGE_COOKIE = "kb_signin";
 
-export function createToken(sessionId: string, expiresAt: Date): string {
+type Scope = "session" | "challenge";
+
+const mac = (key: Buffer, scope: Scope, value: string) => createHmac("sha256", key).update(`${scope}:${value}`).digest("base64url");
+
+function create(scope: Scope, id: string, expiresAt: Date): string {
   const key = secret();
   if (!key) throw new Error("ADMIN_SESSION_SECRET is not configured.");
-  const body = `${sessionId}.${Math.floor(expiresAt.getTime() / 1000)}`;
-  return `${body}.${mac(key, body)}`;
+  const body = `${id}.${Math.floor(expiresAt.getTime() / 1000)}`;
+  return `${body}.${mac(key, scope, body)}`;
 }
 
+export const createToken = (sessionId: string, expiresAt: Date) => create("session", sessionId, expiresAt);
+export const createChallengeToken = (challengeId: string, expiresAt: Date) => create("challenge", challengeId, expiresAt);
+
 export function verifyToken(token: string | undefined | null): { sessionId: string; expiresAt: Date } | null {
+  return verify("session", token);
+}
+
+export function verifyChallengeToken(token: string | undefined | null): { challengeId: string; expiresAt: Date } | null {
+  const v = verify("challenge", token);
+  return v ? { challengeId: v.sessionId, expiresAt: v.expiresAt } : null;
+}
+
+function verify(scope: Scope, token: string | undefined | null): { sessionId: string; expiresAt: Date } | null {
   const key = secret();
   if (!key || !token) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [sessionId, exp, sig] = parts;
-  const expected = Buffer.from(mac(key, `${sessionId}.${exp}`));
+  const expected = Buffer.from(mac(key, scope, `${sessionId}.${exp}`));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   const expiresAt = new Date(Number(exp) * 1000);

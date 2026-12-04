@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { adminFetch, ApiError } from "./api";
 import { AdminSessionContext, type AdminSession } from "./AdminContext";
@@ -13,24 +13,45 @@ const NAV = [
   { href: "/admin/dictionary", label: "Confidential dictionary", permission: "dictionary:read" },
   { href: "/admin/playground", label: "Testing playground", permission: "playground:use" },
   { href: "/admin/audit", label: "Audit log", permission: "audit:read" },
+  { href: "/admin/security", label: "Account security", permission: "dashboard:read" },
 ];
+
+/** One-time message left by the sign-in screen (for example, recovery codes running low). */
+function takeNotice(): string | null {
+  try {
+    const message = sessionStorage.getItem("kb:notice");
+    sessionStorage.removeItem("kb:notice");
+    return message;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Full page load to the sign-in page. Client-side navigation would keep
+ * portal pages (document text, review state) alive in memory after sign-out.
+ */
+const leavePortal = () => window.location.replace("/admin/login");
 
 /** Private administration shell: session check, navigation and sign-out. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [problem, setProblem] = useState<"unconfigured" | "error" | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const pathname = usePathname();
-  const router = useRouter();
 
   useEffect(() => {
-    const onUnauthorized = () => router.replace("/admin/login");
+    const onUnauthorized = () => leavePortal();
     window.addEventListener("kb:unauthorized", onUnauthorized);
     return () => window.removeEventListener("kb:unauthorized", onUnauthorized);
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     adminFetch<AdminSession>("/api/admin/auth/session")
-      .then(setSession)
+      .then((s) => {
+        setSession(s);
+        setNotice(takeNotice());
+      })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 503) setProblem("unconfigured");
         else if (!(err instanceof ApiError && err.status === 401)) setProblem("error");
@@ -39,7 +60,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     await adminFetch("/api/admin/auth/logout", { method: "POST" }).catch(() => {});
-    router.replace("/admin/login");
+    leavePortal();
   };
 
   if (problem === "unconfigured") {
@@ -111,6 +132,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
               Sign out
             </Button>
           </div>
+          {notice && (
+            <div className="mb-5">
+              <Notice tone="warn">
+                {notice}{" "}
+                <button type="button" className="ml-1 underline underline-offset-2" onClick={() => setNotice(null)}>
+                  Dismiss
+                </button>
+              </Notice>
+            </div>
+          )}
           {children}
         </main>
       </div>

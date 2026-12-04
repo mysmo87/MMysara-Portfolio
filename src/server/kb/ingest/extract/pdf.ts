@@ -24,6 +24,9 @@ async function ocrPage(pdfPath: string, page: number, workDir: string, languages
   const { stdout } = await run("tesseract", [path.join(workDir, image), "stdout", "-l", languages], {
     timeout: 120_000,
     maxBuffer: 20 * 1024 * 1024,
+    // One thread per page: tesseract's OpenMP threads spin-wait and slow down
+    // sharply when CPUs are shared (small hosting instances, parallel jobs).
+    env: { ...process.env, OMP_THREAD_LIMIT: "1" },
   });
   return stdout;
 }

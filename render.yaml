@@ -43,6 +43,15 @@ services:
       - key: ADMIN_SESSION_SECRET
         generateValue: true
 
+      # Admin sign-in needs an authenticator app code after the password.
+      - key: ADMIN_MFA_REQUIRED
+        value: "true"
+      # Visitor address for rate limits: Cloudflare, in front of Render,
+      # overwrites True-Client-IP on every request. The first X-Forwarded-For
+      # entry is not used because visitors can set it themselves.
+      - key: CLIENT_IP_HEADER
+        value: true-client-ip
+
       # First administrator. Remove ADMIN_BOOTSTRAP_PASSWORD after signing in.
       - key: ADMIN_BOOTSTRAP_EMAIL
         sync: false

@@ -7,7 +7,7 @@ const json = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 
 /** Mutating requests must come from this origin and carry the portal header. */
-function sameOriginMutation(request: Request): boolean {
+export function sameOriginMutation(request: Request): boolean {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return true;
   if (request.headers.get("x-kb-admin") !== "1") return false;
   const origin = request.headers.get("origin");

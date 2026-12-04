@@ -55,6 +55,11 @@ export function hashClient(value: string): string {
   return createHmac("sha256", requireKey("session")).update(`client:${value}`).digest("hex").slice(0, 24);
 }
 
+/** Keyed hash for single-use secrets such as recovery codes: a database copy alone cannot be brute-forced. */
+export function secretHash(purpose: string, value: string): string {
+  return createHmac("sha256", requireKey("session")).update(`${purpose}:${value}`).digest("hex");
+}
+
 export function sign(value: string): string {
   return createHmac("sha256", requireKey("session")).update(value).digest("base64url");
 }

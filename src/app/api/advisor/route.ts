@@ -8,6 +8,7 @@ import { knowledgeBase, renderKnowledge } from "@/server/advisor/knowledge";
 import { contextInstructions, systemInstructions } from "@/server/advisor/prompt";
 import { askClaude } from "@/server/advisor/provider";
 import { checkRateLimit } from "@/server/advisor/rate-limit";
+import { clientAddress } from "@/server/client-ip";
 import {
   advisorRequestSchema,
   MAX_BODY_BYTES,
@@ -68,11 +69,8 @@ export async function GET() {
   return Response.json(await status(), { headers: noStore });
 }
 
-function clientKey(request: NextRequest): string {
-  // Behind a trusted proxy, the first X-Forwarded-For entry is the visitor.
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || "anonymous";
-}
+/** Rate-limit key from headers the hosting edge controls, never the client (see client-ip.ts). */
+const clientKey = (request: NextRequest): string => clientAddress(request.headers);
 
 function sameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");

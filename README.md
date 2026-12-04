@@ -142,6 +142,7 @@ See `.env.example`. All variables are read on the server; none are exposed to th
 | `ADVISOR_SERVER_FALLBACK` | `true` | Retries policy declines on the provider's recommended fallback model |
 | `ADVISOR_RATE_LIMIT_MAX` / `_WINDOW_SECONDS` | `12` / `600` | Requests per visitor per window |
 | `ADVISOR_DAILY_REQUEST_CAP` | `500` | Global daily request cap |
+| `CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS` | empty / `1` | How the visitor address is identified for rate limits (never the client-supplied first `X-Forwarded-For` entry) |
 | `ADVISOR_INCLUDE_DRAFT_KNOWLEDGE` | `false` | Internal review only; never enable on a public deployment |
 | `KB_*`, `ADMIN_*` | see setup guide | Knowledge base keys, databases, embeddings, OCR, limits and retention. Full table in [docs/RAG_SETUP.md](docs/RAG_SETUP.md#9-environment-variables) |
 

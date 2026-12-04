@@ -171,6 +171,10 @@ All are read on the server only.
 | `ADMIN_SESSION_SECRET` | required | Signs portal session cookies (32 bytes, base64) |
 | `ADMIN_SESSION_HOURS` | `8` | Session lifetime |
 | `ADMIN_COOKIE_INSECURE` | `false` | Only for local HTTP testing of a production build |
+| `ADMIN_MFA_REQUIRED` | `true` | Two-step sign-in with an authenticator app; `false` only for local development |
+| `ADMIN_MFA_ISSUER` | `MM Knowledge Base` | Name shown in the authenticator app |
+| `CLIENT_IP_HEADER` | empty | Header the hosting edge overwrites with the visitor address (`true-client-ip` on Render) |
+| `TRUSTED_PROXY_HOPS` | `1` | Without that header: which `X-Forwarded-For` entry to use, counted from the right |
 | `KB_DATABASE_PROVIDER` | `pglite` | `pglite` or `postgres` |
 | `KB_DATA_DIR` | `.data/kb` | Embedded databases and encrypted originals |
 | `KB_PRIVATE_DATABASE_URL` | empty | Private database (postgres provider) |
@@ -199,6 +203,8 @@ All are read on the server only.
 ## 10. Hosting checklist (before any authorized deployment)
 
 - [ ] HTTPS only; `ADMIN_COOKIE_INSECURE` unset.
+- [ ] `ADMIN_MFA_REQUIRED` left at `true`; every portal user has set up an authenticator and stored recovery codes.
+- [ ] `CLIENT_IP_HEADER` (or `TRUSTED_PROXY_HOPS`) matches the hosting edge, so rate limits cannot be bypassed with forged headers.
 - [ ] Keys stored in the host's secret manager, backed up, never in the repository.
 - [ ] PostgreSQL provider with separate private and index databases, encrypted and backed up.
 - [ ] Portal restricted further at the network edge if possible (VPN, IP allow-list or SSO).

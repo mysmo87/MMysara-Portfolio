@@ -54,6 +54,9 @@ plus Claude API usage. Check current prices on Render's pricing page before you 
 1. Open `https://<your-service>.onrender.com/api/health`. You should see
    `"status":"ok"` and `"knowledgeBase":"ok"`.
 2. Open `https://<your-service>.onrender.com/admin` and sign in with the administrator details.
+   The first time, the portal asks you to set up two-step sign-in: scan the QR code with an
+   authenticator app (Microsoft Authenticator, Google Authenticator or 1Password), enter the
+   6-digit code, and save the ten recovery codes it shows in your password manager.
 3. **Remove the bootstrap password now:** in Render, open the web service, then **Environment**,
    delete `ADMIN_BOOTSTRAP_PASSWORD`, and save. The service restarts; your account stays.
 4. **Back up the keys:** on the same page, copy `KB_ENCRYPTION_KEY` and `KB_FINGERPRINT_KEY`
@@ -79,7 +82,9 @@ Tell me the results (or any error message) and I will fix anything that does not
 | Deploy fails at the health check | Logs show `[kb] Knowledge base configuration is incomplete` | The message names the missing or invalid variable |
 | Logs mention `extension "vector"` | pgvector not enabled on the index database | Open the `mmysara-kb-index` database, **Connect**, PSQL, and run `CREATE EXTENSION vector;` then redeploy |
 | Advisor says it is not connected | `ANTHROPIC_API_KEY` missing or no document published | Check the variable; publish at least one document |
-| Sign-in is refused after 8 attempts | Account lockout (15 minutes) | Wait 15 minutes |
+| Sign-in is refused after 8 attempts | Account lockout (15 minutes); wrong passwords and wrong codes both count | Wait 15 minutes |
+| Authenticator codes are always "not valid" | The phone's clock is off by more than 30 seconds | Turn on automatic date and time on the phone |
+| Phone lost or replaced | Authenticator no longer available | Sign in with a recovery code, then create new codes under **Account security**. With no codes left, open the web service's **Shell** tab in Render and run `npm run kb:reset-mfa -- --email you@example.com`; you set up a new authenticator at the next sign-in |
 
 ## Operating notes
 

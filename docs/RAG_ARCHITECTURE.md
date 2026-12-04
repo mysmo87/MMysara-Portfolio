@@ -190,13 +190,14 @@ The advisor answers in English or Arabic, matching the visitor.
 | Control | Implementation |
 | --- | --- |
 | Authentication | scrypt password hashing (N = 32768), signed session cookie (`HttpOnly`, `SameSite=Strict`, `Secure` in production) backed by a revocable database session, 8-hour default lifetime. |
-| Brute-force protection | Per address and email throttle on login, account lockout for 15 minutes after 8 failures. |
+| Two-step sign-in | After the password, a time-based code from an authenticator app (RFC 6238, 30-second steps, one step of drift). First-time users enroll during sign-in with a QR code and receive ten single-use recovery codes. No session exists until the second step succeeds; sessions created without it are refused while `ADMIN_MFA_REQUIRED` is on. Secrets are encrypted with the encryption key; recovery codes are stored only as keyed hashes; each code is accepted once (replay protection); a sign-in challenge allows 5 guesses within 5 minutes (15 for enrollment). Lost phone: recovery code, or `npm run kb:reset-mfa` from the server shell. |
+| Brute-force protection | Per address and email throttle on login and on the second step; account lockout for 15 minutes after 8 consecutive failures, counting wrong passwords and wrong codes. A correct password alone does not reset the counter. |
 | Authorization | Roles: admin (everything), reviewer (upload, review, approve, test, no publish or delete), viewer (dashboard, sanitized views and playground only; never original names). Enforced on every API route. |
 | Portal exposure | `src/proxy.ts` redirects unauthenticated `/admin` pages to the login page; every admin API authenticates itself and returns 401. Admin pages are `noindex` and `no-store`. |
 | Cross-site requests | `SameSite=Strict` plus a required `x-kb-admin` header and an Origin check on login. |
 | Encryption at rest | AES-256-GCM for original files, original text, detected originals and dictionary terms. |
 | Secrets | Server-side environment variables only; nothing is bundled into the browser. |
-| Rate limiting | Public advisor per-visitor and daily limits; login throttle. |
+| Rate limiting | Public advisor per-visitor and daily limits; login throttle. Visitors are identified from a header the hosting edge overwrites (`CLIENT_IP_HEADER`, `True-Client-IP` on Render) or from the `X-Forwarded-For` entry added by the outermost trusted proxy, never from the client-supplied first entry. |
 | Audit | Logins, uploads, decisions, edits, approvals, publishing, deletions, dictionary changes and maintenance are logged with actor and time. |
 | Retention | Optional purge of original files, text and metadata of decided documents (`KB_ORIGINALS_RETENTION_DAYS`) and of answer traces, run from the dashboard or on a schedule. |
 | Static export | `npm run build:static` removes the admin portal, admin APIs and proxy from the GitHub Pages build. |
@@ -232,4 +233,4 @@ The advisor answers in English or Arabic, matching the visitor.
 | Scale | Rate limits and the reconstruction limit are in memory, and PGlite allows one process. Suitable for a single instance. | PostgreSQL provider, separate worker, shared store for limits. |
 | OCR | Quality depends on scan quality; Arabic OCR is less accurate than English. | Review OCR sections carefully; re-scan at higher resolution. |
 | Static hosting | GitHub Pages cannot run the portal or a server-side model call, so the public site shows the advisor in its prototype state. | Server-mode hosting once deployment is authorized. |
-| Portal hardening | Single-factor password sign-in. | Put the portal behind SSO, a VPN or an IP allow-list for production. |
+| Portal hardening | Password plus authenticator code. No SSO, and the portal is reachable from the internet. | For higher assurance, add SSO or an IP allow-list at the edge. |

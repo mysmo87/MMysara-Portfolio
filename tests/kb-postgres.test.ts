@@ -25,7 +25,7 @@ describe.skipIf(!privateUrl || !indexUrl)("PostgreSQL provider", () => {
     }
     // Start from a clean schema for repeatable runs.
     const priv = await db.privateDb();
-    await priv.exec("DROP TABLE IF EXISTS admin_sessions, admin_users, detections, sections, documents, dictionary_entries, jobs, chunk_sources, audit_log, regression_runs, original_files, kb_migrations CASCADE");
+    await priv.exec("DROP TABLE IF EXISTS admin_sessions, admin_users, detections, sections, documents, dictionary_entries, jobs, chunk_sources, audit_log, regression_runs, original_files, admin_recovery_codes, admin_login_challenges, kb_migrations CASCADE");
     const idx = await db.indexDb();
     await idx.exec("DROP TABLE IF EXISTS kb_chunks, sensitive_fingerprints, index_meta, answer_traces, kb_migrations CASCADE");
     await db.closeDatabases();

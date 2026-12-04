@@ -1,7 +1,7 @@
 "use client";
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public status: number, public data: Record<string, unknown> = {}) {
     super(message);
   }
 }
@@ -20,10 +20,10 @@ export async function adminFetch<T = Record<string, unknown>>(url: string, init:
   }
   const res = await fetch(url, { ...init, headers, body, cache: "no-store", credentials: "same-origin" });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (res.status === 401 && !url.includes("/auth/login")) {
+  if (res.status === 401 && !/\/api\/admin\/auth\/(login|verify)$/.test(url)) {
     window.dispatchEvent(new Event("kb:unauthorized"));
   }
-  if (!res.ok) throw new ApiError(data.error ?? statusMessage(res.status), res.status);
+  if (!res.ok) throw new ApiError(data.error ?? statusMessage(res.status), res.status, data as Record<string, unknown>);
   return data;
 }
 

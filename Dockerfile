@@ -36,7 +36,7 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --chown=node:node package.json package-lock.json next.config.ts tsconfig.json ./
 COPY --chown=node:node public ./public
 # Source and scripts are kept for the knowledge base command-line tools
-# (npm run kb:create-user, kb:regression, kb:worker).
+# (npm run kb:create-user, kb:reset-mfa, kb:regression, kb:worker).
 COPY --chown=node:node src ./src
 COPY --chown=node:node scripts ./scripts
 RUN mkdir -p .data .cache && chown node:node .data .cache
