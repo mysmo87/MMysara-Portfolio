@@ -1,7 +1,24 @@
 import { spawn } from "node:child_process";
 import { kbConfig } from "../config";
+import { parseRels, resolvePart } from "./extract/graphics";
 import type { FileKind } from "./types";
-import { listZip } from "./zip";
+import { listZip, readZipParts } from "./zip";
+
+/**
+ * Workbooks that only hold a chart's data. Charts are read from the values
+ * saved in the chart itself, so these are not unread embedded content.
+ */
+function chartWorkbooks(data: Buffer): Set<string> {
+  const out = new Set<string>();
+  const rels = readZipParts(data, (n) => /\/charts\/_rels\/chart(Ex)?\d+\.xml\.rels$/.test(n));
+  for (const [relsName, xml] of Object.entries(rels)) {
+    const chartPart = relsName.replace("/_rels/", "/").replace(/\.rels$/, "");
+    for (const r of parseRels(xml).values()) {
+      if (!r.external && /\/package$/.test(r.type)) out.add(resolvePart(chartPart, r.target));
+    }
+  }
+  return out;
+}
 
 export interface ValidationResult {
   ok: boolean;
@@ -96,7 +113,9 @@ export async function validateUpload(filename: string, data: Buffer): Promise<Va
         }
         if (names.some((n) => /vbaProject\.bin$/i.test(n))) errors.push("Documents with macros are not accepted.");
         if (names.some((n) => /\.(exe|dll|bat|cmd|com|js|vbs|ps1|scr|jar|msi)$/i.test(n))) errors.push("The document contains executable content.");
-        if (names.some((n) => /\/(embeddings|activeX)\//i.test(n) || /oleObject/i.test(n))) {
+        const embedded = names.filter((n) => /\/(embeddings|activeX)\/./i.test(n) || /oleObject/i.test(n));
+        const chartData = embedded.length ? chartWorkbooks(data) : new Set<string>();
+        if (embedded.some((n) => !chartData.has(n))) {
           warnings.push("Embedded objects were found; they were not extracted.");
         }
       } catch (err) {

@@ -29,7 +29,7 @@ AI Advisor through retrieval-augmented generation.
 | Area | Status |
 | --- | --- |
 | Administration portal (`/admin`): sign-in, roles, dashboard, documents, review, dictionary, playground, audit log | Functional in server mode. Not included in the GitHub Pages build. |
-| Ingestion: PDF, DOCX, PPTX, XLSX, TXT, MD, OCR for scanned PDFs (English and Arabic) | Functional |
+| Ingestion: PDF, DOCX, PPTX, XLSX, TXT, MD, OCR for scanned PDFs (English and Arabic); SmartArt, charts and connector lines in PowerPoint and Word | Functional |
 | Local confidentiality detection and sanitization, encrypted confidential dictionary | Functional. Heuristic: every document still requires human review. |
 | Lifecycle, side-by-side review, manual edits, versions, re-processing, deletion | Functional |
 | Classification to the 17 solutions, six domains and three axes; coverage matrix | Functional |

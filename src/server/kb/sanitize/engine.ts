@@ -197,6 +197,11 @@ export function detectDocument(units: TextUnit[], options: DetectOptions): Detec
       const acronym = acronymAfter(u.text, c.end);
       if (acronym && !isAllowed(acronym, allow)) learn(acronym);
       if (c.category !== "person") {
+        // "Project BLUE HARBOR" is also written as "BLUE HARBOR" (chart labels, diagram nodes).
+        const bare = c.category === "project_name" ? value.replace(/^(?:Project|Programme|Program|Operation|Initiative)\s+/i, "") : value;
+        if (bare !== value && bare.length >= 3 && !isAllowed(bare, allow) && !learned.has(bare)) {
+          learned.set(bare, { category: "project_name", replacement, confidence: 0.9, caseSensitive: true });
+        }
         for (const token of distinctiveTokens(c.text)) {
           if (isProperOnly(token) && !isAllowed(token, allow) && !learned.has(token)) {
             learned.set(

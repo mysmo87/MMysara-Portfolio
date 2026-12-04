@@ -108,6 +108,20 @@ async function pptx() {
   slide("AI Models and Fairness", ["Risk models with documented features and explanations", "Anomaly detection on travel patterns", "Monitoring for drift and bias; no protected characteristics used"], "Model infrastructure will be hosted in the PMIA data centre at 192.168.30.21 (pmia-ml01.corp).");
   slide("Implementation Roadmap", ["Phase 1: legal framework and data protection assessment", "Phase 2: pilot on two inbound routes with full officer review", "Phase 3: scale with outcome and fairness monitoring"]);
   slide("Commercial Summary", ["Total contract value: AED 12.4 million over three years", "Annual support: AED 1,100,000"]);
+  // A native chart whose title, series and categories carry fictional identifiers,
+  // so tests prove that chart data is read and sanitized like body text.
+  const forecast = slide("Passenger Forecast", ["Forecast inbound passengers on pilot routes (thousands)"]);
+  forecast.addChart(
+    deck.ChartType.bar,
+    [
+      { name: "PMIA baseline", labels: ["BLUE HARBOR pilot", "Route A", "Route B"], values: [120, 95, 80] },
+      { name: "With pre-clearance", labels: ["BLUE HARBOR pilot", "Route A", "Route B"], values: [150, 110, 92] },
+    ],
+    {
+      x: 0.5, y: 2.2, w: 9, h: 3.2, barDir: "col", showTitle: true, title: "Port Meridian Immigration Authority passenger forecast",
+      showLegend: true, showValAxisTitle: true, valAxisTitle: "Passengers (thousands)",
+    },
+  );
   await deck.writeFile({ fileName: path.join(OUT, "PMIA_BlueHarbor_PreClearance_Briefing.pptx") });
 }
 
@@ -253,11 +267,16 @@ Undercover officers will use call signs HARBOR-7 and HARBOR-9 when coordinating 
   );
 }
 
-await docx();
-await pptx();
-await xlsx();
-await pdf(false);
-await pdf(true);
-markdown();
-text();
+// Optional: regenerate selected samples only, e.g. `npm run kb:samples -- pptx`.
+const only = new Set(process.argv.slice(2));
+const want = (name: string) => only.size === 0 || only.has(name);
+if (want("docx")) await docx();
+if (want("pptx")) await pptx();
+if (want("xlsx")) await xlsx();
+if (want("pdf")) {
+  await pdf(false);
+  await pdf(true);
+}
+if (want("md")) markdown();
+if (want("txt")) text();
 console.log(`Synthetic samples written to ${path.relative(process.cwd(), OUT)}`);

@@ -50,7 +50,13 @@ function splitLong(text: string): string[] {
 
 function splitTable(text: string): string[] {
   if (text.length <= MAX) return [text];
-  const [header, ...rows] = text.split("\n");
+  // The header repeated on every piece: up to and including the first row with
+  // columns, so a chart keeps its title and column names ("Chart: ...", "Category | ...").
+  const lines = text.split("\n");
+  const firstRow = lines.findIndex((l) => l.includes(" | "));
+  const headerLines = firstRow >= 0 && firstRow < 3 ? firstRow + 1 : 1;
+  const header = lines.slice(0, headerLines).join("\n");
+  const rows = lines.slice(headerLines);
   const out: string[] = [];
   let current: string[] = [];
   for (const r of rows) {

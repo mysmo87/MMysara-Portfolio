@@ -119,7 +119,9 @@ Indexing is refused until the index matches the configuration.
 2. **Upload.** Drag and drop up to 20 files (PDF, DOCX, PPTX, XLSX, TXT, MD) and pick a category.
 3. **Review.** Open each document. Compare original and sanitized text side by side, decide every
    highlighted detection, edit sanitized text where needed, check tags and evidence type, then
-   approve or reject each section.
+   approve or reject each section. SmartArt, charts and connector lines in PowerPoint and Word
+   appear as their own sections (an outline, a flow or a table of chart values); the document
+   flag says how many were read, so compare them with the original slide or page.
 4. **Approve and index.** Approve the document, then index it. Test it in the *Testing
    playground* with the "indexed" scope before anything is public.
 5. **Publish.** Publish to make it available to the public advisor. Archive to withdraw it.
