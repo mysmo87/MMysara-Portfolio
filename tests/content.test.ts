@@ -45,11 +45,12 @@ describe("content integrity", () => {
     for (const r of deliveryRegions) expect(r.countries.some((c) => codes.has(c))).toBe(true);
   });
 
-  it("has seven methodology stages and nine menu destinations", () => {
+  it("has seven methodology stages and ten menu destinations", () => {
     expect(methodology).toHaveLength(7);
     expect(navigation.map((n) => n.label)).toEqual([
       "Home",
       "My Vision",
+      "Operational Domains",
       "Solution Portfolio",
       "Technology Ecosystem",
       "Global Delivery Network",

@@ -2,16 +2,27 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { AdvisorContext, AdvisorStatus, ChatMessage } from "@/lib/advisor-types";
+import type { AdvisorAction, AdvisorContext, AdvisorPage, AdvisorStatus, ChatMessage } from "@/lib/advisor-types";
+import { domains } from "@/content/domains";
 import { isStaticDeployment } from "@/lib/deployment";
 import { Icon } from "@/components/ui/Icon";
 
 interface AdvisorChatProps {
   variant: "drawer" | "full" | "embedded";
   context?: AdvisorContext;
+  /** Domain page and tab the visitor is on, sent as ids only. */
+  page?: AdvisorPage;
   suggestions?: string[];
   autoFocus?: boolean;
 }
+
+const TAB_LABEL: Record<string, string> = {
+  challenges: "Mission Challenges",
+  solutions: "Solutions",
+  architecture: "Interactive Architecture",
+  "global-practice": "Global Practice",
+  outlook: "Outlook",
+};
 
 const STATIC_STATUS: AdvisorStatus = {
   mode: "prototype",
@@ -80,7 +91,7 @@ function PrototypeNotice({ status }: { status: AdvisorStatus | null }) {
   );
 }
 
-export function AdvisorChat({ variant, context, suggestions, autoFocus }: AdvisorChatProps) {
+export function AdvisorChat({ variant, context, page, suggestions, autoFocus }: AdvisorChatProps) {
   const [status, setStatus] = useState<AdvisorStatus | null>(null);
   const [statusFailed, setStatusFailed] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -147,9 +158,20 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
         const res = await fetch("/api/advisor", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), solution: activeContext?.slug }),
+          body: JSON.stringify({
+            messages: history.map(({ role, content }) => ({ role, content })),
+            solution: activeContext?.slug,
+            domain: page?.domain,
+            tab: page?.domain ? page.tab : undefined,
+          }),
         });
-        const data = (await res.json().catch(() => ({}))) as { reply?: string; references?: string[]; error?: string; code?: string };
+        const data = (await res.json().catch(() => ({}))) as {
+          reply?: string;
+          references?: string[];
+          actions?: AdvisorAction[];
+          error?: string;
+          code?: string;
+        };
         if (!res.ok || !data.reply) {
           if (data.code === "not_configured") {
             setStatus((s) => (s ? { ...s, mode: "prototype" } : s));
@@ -159,7 +181,9 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
           setError(data.error ?? "The AI Advisor is temporarily unavailable.");
           return;
         }
-        setMessages([...next, { role: "assistant", content: data.reply, references: data.references }]);
+        // Only links to this site's own pages are shown.
+        const actions = (data.actions ?? []).filter((a) => typeof a.href === "string" && /^\/(domains|solutions)\//.test(a.href));
+        setMessages([...next, { role: "assistant", content: data.reply, references: data.references, actions }]);
       } catch {
         setMessages(next.slice(0, -1));
         setInput(content);
@@ -168,7 +192,7 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
         setPending(false);
       }
     },
-    [messages, pending, live, maxHistory, activeContext],
+    [messages, pending, live, maxHistory, activeContext, page],
   );
 
   const prompts = suggestions?.length ? suggestions : DEFAULT_SUGGESTIONS;
@@ -192,6 +216,15 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
           <span className="meta flex items-center gap-2 text-gold/80">
             <span className="h-1.5 w-1.5 rounded-full bg-muted" aria-hidden="true" />
             Prototype · not connected
+          </span>
+        )}
+        {!activeContext && page?.domain && (
+          <span className="ml-auto flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-silver">
+            <span className="meta text-[10px]">Context</span>
+            <span className="text-ivory">
+              {domains.find((d) => d.id === page.domain)?.shortName}
+              {page.tab && TAB_LABEL[page.tab] ? ` · ${TAB_LABEL[page.tab]}` : ""}
+            </span>
           </span>
         )}
         {activeContext && (
@@ -254,6 +287,20 @@ export function AdvisorChat({ variant, context, suggestions, autoFocus }: Adviso
               <div key={i} className="max-w-[92%] border-l border-gold/50 pl-4 text-sm leading-relaxed text-silver">
                 <span className="sr-only">Advisor: </span>
                 <FormattedText text={m.content} />
+                {m.actions && m.actions.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2" aria-label="Suggested pages">
+                    {m.actions.map((a) => (
+                      <Link
+                        key={a.href}
+                        href={a.href}
+                        className="flex items-center gap-1.5 rounded-lg border border-gold/30 bg-gold/[0.05] px-3 py-1.5 text-[12px] text-ivory transition-colors hover:border-gold/60"
+                      >
+                        {a.label}
+                        <Icon name="arrow-right" size={12} className="text-gold" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 {m.references && m.references.length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <span className="meta text-[10px]">Grounded in</span>

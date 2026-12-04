@@ -5,8 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import {
   ADVISOR_OPEN_EVENT,
+  ADVISOR_PAGE_EVENT,
+  lastAdvisorPage,
   type AdvisorContext,
   type AdvisorOpenDetail,
+  type AdvisorPage,
 } from "@/lib/advisor-types";
 import { Icon } from "@/components/ui/Icon";
 import { AdvisorChat } from "./AdvisorChat";
@@ -26,6 +29,19 @@ export function AdvisorLauncher() {
   const reduce = useReducedMotion();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // Domain pages report which tab is open, so answers fit what the visitor is reading.
+  const [pageDetail, setPageDetail] = useState<AdvisorPage | undefined>();
+  useEffect(() => {
+    queueMicrotask(() => setPageDetail((current) => current ?? lastAdvisorPage()));
+    const onPage = (e: Event) => setPageDetail((e as CustomEvent<AdvisorPage>).detail);
+    window.addEventListener(ADVISOR_PAGE_EVENT, onPage);
+    return () => window.removeEventListener(ADVISOR_PAGE_EVENT, onPage);
+  }, []);
+  const domainInPath = /^\/domains\/([a-z]+)\/?$/.exec(pathname)?.[1];
+  const page: AdvisorPage | undefined = domainInPath
+    ? { domain: domainInPath, tab: pageDetail?.domain === domainInPath ? pageDetail.tab : undefined }
+    : undefined;
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -122,7 +138,7 @@ export function AdvisorLauncher() {
                   <Icon name="close" size={22} />
                 </button>
               </div>
-              <AdvisorChat variant="drawer" context={context} autoFocus />
+              <AdvisorChat variant="drawer" context={context} page={page} autoFocus />
             </motion.div>
           </>
         )}

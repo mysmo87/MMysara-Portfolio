@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { TAB_IDS } from "@/content/domain-experience";
+import { domains } from "@/content/domains";
 
 export const MAX_MESSAGE_CHARS = 1000;
 export const MAX_HISTORY = 12;
@@ -19,6 +21,9 @@ export const advisorRequestSchema = z
       .string()
       .regex(/^[a-z0-9-]{1,80}$/)
       .optional(),
+    // Page context: ids only; titles are never taken from the browser.
+    domain: z.enum(domains.map((d) => d.id) as [string, ...string[]]).optional(),
+    tab: z.enum(TAB_IDS).optional(),
   })
   .superRefine((value, ctx) => {
     const msgs = value.messages;

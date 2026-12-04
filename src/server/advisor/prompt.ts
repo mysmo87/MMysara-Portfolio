@@ -25,7 +25,29 @@ ${knowledge}
 </knowledge>`;
 }
 
-export function contextInstructions(solution?: { name: string; slug: string }): string | null {
-  if (!solution) return null;
-  return `The visitor opened this conversation from the solution page "${solution.name}" (document id solution:${solution.slug}). When a question is ambiguous, answer in the context of that solution.`;
+const TAB_LABEL: Record<string, string> = {
+  challenges: "Mission Challenges",
+  solutions: "Solutions",
+  architecture: "Interactive Architecture",
+  "global-practice": "Global Practice",
+  outlook: "Outlook",
+};
+
+export function contextInstructions(
+  solution?: { name: string; slug: string },
+  page?: { domainId: string; domainName: string; tab?: string },
+): string | null {
+  const parts: string[] = [];
+  if (solution) {
+    parts.push(
+      `The visitor opened this conversation from the solution page "${solution.name}" (document id solution:${solution.slug}). When a question is ambiguous, answer in the context of that solution.`,
+    );
+  }
+  if (page) {
+    const tab = page.tab && TAB_LABEL[page.tab] ? ` and is reading its "${TAB_LABEL[page.tab]}" section` : "";
+    parts.push(
+      `The visitor is on the domain page "${page.domainName}" (document id domain:${page.domainId})${tab}. When a question is ambiguous, answer in the context of that domain. External examples on domain pages are published by other organizations: never present them as the site owner's work.`,
+    );
+  }
+  return parts.length ? parts.join("\n") : null;
 }

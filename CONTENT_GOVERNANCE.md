@@ -38,6 +38,19 @@ publication.
   identities.
 - Nothing in `src/content/` is confidential: the AI Advisor can use anything that is approved.
 
+## Domain pages
+
+- Figures (0 to 3 per domain) must come from the publisher's own page and carry the publisher,
+  publication date, link and the date checked (`src/content/domain-experience/sources.ts`).
+  Re-check them before launch and whenever a publisher updates a figure.
+- "Global practice" lists programmes and reports published by other organizations. Keep them
+  labelled as external examples; never imply involvement, partnership or endorsement.
+- The architecture is illustrative and vendor-neutral; the outlook is an indicative advisory view.
+  Wording that promises outcomes fails `tests/domain-experience.test.ts`.
+- Photography must be openly licensed, credited, and free of insignia, government logos,
+  landmarks and identifiable countries.
+- Domain pages reach the AI Advisor only once their `status` is `approved`.
+
 ## Knowledge base documents (version 1.1)
 
 Documents uploaded to the administration portal follow a stricter workflow, because they start

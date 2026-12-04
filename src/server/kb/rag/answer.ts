@@ -23,6 +23,8 @@ export interface ChatTurn {
 export interface AnswerInput {
   messages: ChatTurn[];
   solution?: { slug: string; name: string };
+  /** Domain page the visitor is on, and its open tab. */
+  page?: { domainId: string; domainName: string; tab?: string };
   scope: "published" | "all";
   channel: "public" | "playground";
   clientHash: string;
@@ -66,7 +68,7 @@ export async function answerQuestion(input: AnswerInput): Promise<AnswerOutput> 
   if (llmConfigured && input.generate !== false) {
     const site = knowledgeBase(config.includeDraft);
     const system = ragSystemInstructions(renderKnowledge(site.documents));
-    const context = contextInstructions(input.solution);
+    const context = contextInstructions(input.solution, input.page);
     const messages = [
       ...input.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
       { role: "user" as const, content: knowledgeTurn(question, retrieval.chunks, retrieval.insufficient) },

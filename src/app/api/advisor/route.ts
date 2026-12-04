@@ -1,5 +1,8 @@
 import { connection, type NextRequest } from "next/server";
+import { domainById } from "@/content/domains";
 import { solutionBySlug } from "@/content/solutions";
+import type { DomainId } from "@/content/types";
+import { buildAdvisorActions } from "@/server/advisor/actions";
 import { advisorConfig, isConfigured } from "@/server/advisor/config";
 import { knowledgeBase, renderKnowledge } from "@/server/advisor/knowledge";
 import { contextInstructions, systemInstructions } from "@/server/advisor/prompt";
@@ -129,12 +132,17 @@ export async function POST(request: NextRequest) {
   }
 
   const solution = parsed.data.solution ? solutionBySlug(parsed.data.solution) : undefined;
+  const domain = parsed.data.domain ? domainById(parsed.data.domain as DomainId) : undefined;
+  const page = domain ? { domainId: domain.id, domainName: domain.name, tab: parsed.data.tab } : undefined;
+  const actionsFor = (reply: string) =>
+    buildAdvisorActions({ reply, domain: domain?.id, tab: parsed.data.tab, solution: solution?.slug });
 
   // Retrieval-augmented path when approved knowledge has been published.
   if (current.knowledge.publishedChunks > 0) {
     const out = await answerQuestion({
       messages: parsed.data.messages,
       solution: solution ? { slug: solution.slug, name: solution.name } : undefined,
+      page,
       scope: "published",
       channel: "public",
       clientHash: hashClient(clientKey(request)),
@@ -142,19 +150,19 @@ export async function POST(request: NextRequest) {
     if (out.error || !out.reply) {
       return fail(503, "unavailable", "The AI Advisor is temporarily unavailable. Please try again later.");
     }
-    return Response.json({ reply: out.reply, references: out.references }, { headers: noStore });
+    return Response.json({ reply: out.reply, references: out.references, actions: actionsFor(out.reply) }, { headers: noStore });
   }
 
   const kb = knowledgeBase(config.includeDraft);
   const result = await askClaude({
     config,
     system: systemInstructions(renderKnowledge(kb.documents)),
-    context: contextInstructions(solution ? { name: solution.name, slug: solution.slug } : undefined),
+    context: contextInstructions(solution ? { name: solution.name, slug: solution.slug } : undefined, page),
     messages: parsed.data.messages,
   });
 
   if (result.kind === "answer") {
-    return Response.json({ reply: result.text }, { headers: noStore });
+    return Response.json({ reply: result.text, actions: actionsFor(result.text) }, { headers: noStore });
   }
   if (result.kind === "declined") {
     return Response.json(

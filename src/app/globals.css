@@ -349,3 +349,17 @@ body {
     transform: none !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Domain architecture diagram: active flows move toward their target
+   -------------------------------------------------------------------------- */
+@keyframes arch-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.arch-flow-on {
+  stroke-dasharray: 8 4;
+  animation: arch-flow 1.1s linear infinite;
+}

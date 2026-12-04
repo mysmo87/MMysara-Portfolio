@@ -1,5 +1,6 @@
 import { advisorFaq } from "@/content/advisor-faq";
 import { brand } from "@/content/brand";
+import { domainExperiences } from "@/content/domain-experience";
 import { deliveryNetworkNote, deliveryRegions } from "@/content/delivery-network";
 import { domainById, domains } from "@/content/domains";
 import { methodology, methodologyStatus } from "@/content/methodology";
@@ -118,6 +119,27 @@ export function allKnowledgeDocuments(): KnowledgeDocument[] {
       title: r.name,
       status: r.status,
       body: [`Summary: ${r.summary}`, `Potential capabilities:\n${list(r.capabilities)}`, `Note: ${deliveryNetworkNote}`].join("\n"),
+    });
+  }
+
+  // Domain pages: challenges, architecture, external examples (labelled as
+  // such), outlook and sourced figures. Draft until approved, like the rest.
+  for (const e of domainExperiences) {
+    const d = domainById(e.id);
+    docs.push({
+      id: `domain-page:${e.id}`,
+      kind: "domain",
+      title: `${d.name}: domain page`,
+      status: e.status,
+      body: [
+        `Headline: ${e.headline}`,
+        `Overview: ${e.overview}`,
+        `Context figures (third-party, with sources; not the site owner's work):\n${list(e.figures.map((f) => `${f.value} ${f.label} (${f.source.publisher}, ${f.source.published})`))}`,
+        `Mission challenges:\n${list(e.challenges.map((c) => `${c.title}: ${c.body}`))}`,
+        `Illustrative architecture (vendor-neutral): ${e.architecture.summary}\n${list(e.architecture.steps.map((s, i) => `Step ${i + 1}, ${s.title}: ${s.body}`))}`,
+        `Global practice (published by other organizations; external examples, no involvement or partnership implied):\n${list(e.examples.map((x) => `${x.title} (${x.publisher}): ${x.summary}`))}`,
+        `Indicative outlook (advisory view, not a forecast or commitment):\n${list(e.outlook.map((o) => `${o.label} (${o.timeframe}): ${o.items.join("; ")}`))}`,
+      ].join("\n"),
     });
   }
 

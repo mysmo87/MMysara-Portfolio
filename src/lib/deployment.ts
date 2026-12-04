@@ -13,3 +13,9 @@ export const isStaticDeployment = process.env.NEXT_PUBLIC_STATIC_EXPORT === "tru
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const newsEndpoint = isStaticDeployment ? `${basePath}/news-snapshot.json` : "/api/news";
+
+/**
+ * Public asset path. Static exports serve images unoptimized, so the base
+ * path (e.g. /MMysara-Portfolio on GitHub Pages) must be added here.
+ */
+export const assetPath = (path: string) => (isStaticDeployment && path.startsWith("/") ? `${basePath}${path}` : path);

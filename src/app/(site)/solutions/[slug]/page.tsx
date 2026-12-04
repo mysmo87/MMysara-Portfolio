@@ -46,7 +46,7 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
             <span aria-hidden="true" className="text-gold/50">/</span>
             <Link href="/solutions" className="hover:text-gold">Solution Portfolio</Link>
             <span aria-hidden="true" className="text-gold/50">/</span>
-            <Link href={`/solutions?domain=${domain.id}`} className="hover:text-gold">
+            <Link href={`/domains/${domain.id}`} className="hover:text-gold">
               {domain.shortName}
             </Link>
           </nav>

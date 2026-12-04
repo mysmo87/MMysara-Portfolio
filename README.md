@@ -13,8 +13,9 @@ AI Advisor through retrieval-augmented generation.
 | --- | --- |
 | Cinematic home page, header, live date and clock (visitor time zone) | Functional |
 | Intelligence News ticker (topmost element) | Functional. Shows live headlines from configured RSS/Atom feeds, cached verified headlines, or a clear unavailable state. Feed URLs and terms must be verified (see below). |
-| Hamburger menu with nine destinations | Functional, keyboard accessible |
+| Hamburger menu with ten destinations | Functional, keyboard accessible |
 | Solution Portfolio: 17 solutions, domain filter, detail template with four sections | Functional. Content is draft. |
+| Operational Domains (`/domains`): hub and six five-tab domain pages (mission challenges, solutions, interactive architecture, global practice, outlook) | Functional. Content is draft. Figures and external examples carry verified sources and check dates. Photography pending selection; art-directed visuals are shown meanwhile. |
 | Technology Ecosystem: six interactive layers, 18 technologies | Functional. Descriptions are draft and marked for verification. |
 | Global Delivery Network: interactive map, five regions | Functional. Content is draft. |
 | My Vision, Execution Strategy (interactive journey) | Functional. Content is draft. |
@@ -97,6 +98,7 @@ anything.
 | File | Controls |
 | --- | --- |
 | `brand.ts` | Name, title, monogram, headline, tagline, home cards, draft labels |
+| `domain-experience/*.ts` | Domain pages: headline, overview, sourced figures, challenges, architecture (nodes, flows, steps), external examples, outlook, optional licensed photo. Sources are listed once in `domain-experience/sources.ts` |
 | `navigation.ts` | Menu destinations |
 | `domains.ts`, `solutions.ts` | Operational domains and the 17 solutions, including all detail sections |
 | `technologies.ts` | Technology layers, vendors, capabilities and solution relevance |
