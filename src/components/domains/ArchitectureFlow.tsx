@@ -10,6 +10,8 @@ const VW = 1000;
 const VH = 600;
 const NODE_W = 172;
 const NODE_H = 54;
+const GOV_W = 250;
+const widthOf = (lane: ArchLane) => (lane === "governance" ? GOV_W : NODE_W);
 
 const LANES: { id: Exclude<ArchLane, "governance">; label: string; sub: string; x: number }[] = [
   { id: "sources", label: "Data sources", sub: "Lawful inputs", x: 108 },
@@ -33,17 +35,25 @@ interface Placed extends ArchNode {
   y: number;
 }
 
-/** Splits a label into at most two lines of roughly `max` characters. */
+/** Splits a label into at most two balanced lines. */
 function wrap(label: string, max = 21): string[] {
   if (label.length <= max) return [label];
   const words = label.split(" ");
-  let first = "";
-  for (const w of words) {
-    if ((first + " " + w).trim().length > max && first) break;
-    first = (first + " " + w).trim();
+  let best: string[] = [label];
+  let bestLen = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    const longest = Math.max(...lines.map((l) => l.length));
+    if (longest < bestLen) {
+      best = lines;
+      bestLen = longest;
+    }
   }
-  return [first, label.slice(first.length).trim()];
+  return best;
 }
+
+/** Font size that keeps the longest line inside the node. */
+const fontFor = (lines: string[], width: number) => (Math.max(...lines.map((l) => l.length)) * 7.2 > width - 16 ? 11.5 : 13);
 
 function layout(nodes: ArchNode[]): Placed[] {
   const placed: Placed[] = [];
@@ -58,7 +68,7 @@ function layout(nodes: ArchNode[]): Placed[] {
   // Governance boxes spread evenly inside the band, clear of its label.
   const gov = nodes.filter((n) => n.lane === "governance");
   const left = 300;
-  const right = VW - 60 - NODE_W / 2;
+  const right = VW - 60 - GOV_W / 2;
   gov.forEach((n, i) => {
     const x = gov.length === 1 ? (left + right) / 2 : left + ((right - left) * i) / (gov.length - 1);
     placed.push({ ...n, x, y: 552 });
@@ -231,7 +241,8 @@ export function ArchitectureFlow({
             {placed.map((n) => {
               const on = activeNodes.has(n.id);
               const isSel = selected === n.id;
-              const lines = wrap(n.label);
+              const w = widthOf(n.lane);
+              const lines = wrap(n.label, n.lane === "governance" ? 30 : 21);
               return (
                 <g
                   key={n.id}
@@ -245,9 +256,9 @@ export function ArchitectureFlow({
                   style={{ opacity: on || isSel ? 1 : 0.42, transition: "opacity 0.5s" }}
                 >
                   <rect
-                    x={n.x - NODE_W / 2}
+                    x={n.x - w / 2}
                     y={n.y - NODE_H / 2}
-                    width={NODE_W}
+                    width={w}
                     height={NODE_H}
                     rx={12}
                     fill={on ? "rgb(223 193 138 / 0.12)" : "rgb(16 28 48 / 0.85)"}
@@ -255,7 +266,7 @@ export function ArchitectureFlow({
                     strokeWidth={isSel ? 2 : 1.2}
                     style={{ transition: "fill 0.5s, stroke 0.5s" }}
                   />
-                  <text x={n.x} y={n.y + (lines.length === 1 ? 5 : -3)} textAnchor="middle" className="fill-[#f5f7fa]" style={{ fontSize: 13 }}>
+                  <text x={n.x} y={n.y + (lines.length === 1 ? 5 : -3)} textAnchor="middle" className="fill-[#f5f7fa]" style={{ fontSize: fontFor(lines, w) }}>
                     {lines.map((line, i) => (
                       <tspan key={line} x={n.x} dy={i === 0 ? 0 : 16}>
                         {line}
