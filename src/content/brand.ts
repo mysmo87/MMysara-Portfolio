@@ -1,5 +1,3 @@
-import { isStaticDeployment } from "@/lib/deployment";
-
 /**
  * Personal branding. Edit here to change names, titles and headline copy
  * across the whole site.
@@ -14,10 +12,10 @@ export const brand = {
   metaDescription:
     "Independent strategic advisory in law enforcement intelligence, artificial intelligence and public safety transformation.",
   /**
-   * Shows "Draft for approval" labels on unapproved content. Preview wording:
-   * shown on staging, hidden on the public static site (GitHub Pages).
+   * Shows "Draft for approval" labels on unapproved content. Off on every site.
+   * Approval status still decides what the AI Advisor may use.
    */
-  showDraftLabels: !isStaticDeployment,
+  showDraftLabels: false,
 } as const;
 
 export const homeCards = [

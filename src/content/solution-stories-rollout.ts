@@ -141,7 +141,6 @@ export const briefStories: BriefStory[] = [
     },
     pilot: [
       "Use fictional or appropriately approved cases to test missed urgent referrals, reviewer agreement, time to specialist review, and whether access and audit controls work.",
-      "Do not use real case material in the public demo.",
     ],
     contactHeading: "Designing a safer way to coordinate sensitive safeguarding referrals?",
   }),

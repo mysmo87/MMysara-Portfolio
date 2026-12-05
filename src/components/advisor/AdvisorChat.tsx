@@ -71,13 +71,13 @@ function FormattedText({ text }: { text: string }) {
 function PrototypeNotice({ status }: { status: AdvisorStatus | null }) {
   const reason =
     status?.reason === "static_deployment"
-      ? "This preview is hosted as a static site, which cannot run the assistant securely. It will be activated on a server deployment."
+      ? "This site is hosted as static pages, which cannot run the assistant securely."
       : status?.reason === "no_approved_knowledge"
         ? "A provider is configured, but no knowledge has been approved for the advisor yet."
         : "No AI provider is connected in this environment.";
   return (
     <div className="rounded-xl border border-gold/25 bg-navy/40 p-5">
-      <p className="kicker mb-3">Prototype</p>
+      <p className="kicker mb-3">AI Advisor</p>
       <p className="text-sm leading-relaxed text-ivory">
         The AI Advisor interface is ready, but the assistant is not active yet. No answers are
         simulated.
@@ -208,14 +208,11 @@ export function AdvisorChat({ variant, context, page, suggestions, autoFocus }: 
           <span className="meta flex items-center gap-2 text-silver">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
             Live · grounded in approved knowledge
-            {status?.knowledge.draftIncluded && (
-              <span className="text-gold/80">· draft knowledge enabled for review</span>
-            )}
           </span>
         ) : (
           <span className="meta flex items-center gap-2 text-gold/80">
             <span className="h-1.5 w-1.5 rounded-full bg-muted" aria-hidden="true" />
-            Prototype · not connected
+            Not connected
           </span>
         )}
         {!activeContext && page?.domain && (

@@ -20,11 +20,8 @@ export default function BuildYourStrategyPage() {
         intro={
           <p>
             Describe your organization, priorities and current capabilities to frame a first
-            conversation about intelligence and AI. Version 1 shows the structure of this experience.
+            conversation about intelligence and AI.
           </p>
-        }
-        aside={
-          <span className="meta rounded-full border border-gold/30 px-4 py-2 text-gold/80">Prototype · Version 1</span>
         }
       />
       <section className="mx-auto w-full max-w-[1600px] px-6 pb-28 md:px-12 xl:px-20">

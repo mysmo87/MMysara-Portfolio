@@ -249,7 +249,7 @@ describe("solution stories (rollout of the remaining 15 pages)", () => {
       expect(s.overview.scenario.length, s.slug).toBeGreaterThan(0);
       expect(s.hood.flow, s.slug).toHaveLength(4);
       expect(s.hood.principles.length, s.slug).toBeGreaterThan(0);
-      expect(s.pilot.length, s.slug).toBeGreaterThan(1);
+      expect(s.pilot.length, s.slug).toBeGreaterThan(0);
     }
   });
 
@@ -261,6 +261,7 @@ describe("solution stories (rollout of the remaining 15 pages)", () => {
       "Use a flood example to distinguish",
       "Do not promise a specific lead time",
       "The portfolio should show only the workflow and safeguards",
+      "Do not use real case material in the public demo.",
     ]) {
       expect(text, removed).not.toContain(removed);
     }

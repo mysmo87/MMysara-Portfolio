@@ -63,7 +63,7 @@ describe("content integrity", () => {
 });
 
 describe("draft labels", () => {
-  // "Draft for approval" is preview wording: shown on staging, hidden on the public static site.
+  // "Draft for approval" labels are off on every site, staging and public.
   const brandWith = async (staticExport: string | undefined) => {
     const { vi } = await import("vitest");
     vi.resetModules();
@@ -79,8 +79,8 @@ describe("draft labels", () => {
     }
   };
 
-  it("shows them on the server (staging) build", async () => {
-    expect((await brandWith(undefined)).showDraftLabels).toBe(true);
+  it("hides them on the server (staging) build", async () => {
+    expect((await brandWith(undefined)).showDraftLabels).toBe(false);
   });
 
   it("hides them on the public static build", async () => {

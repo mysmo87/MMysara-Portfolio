@@ -155,12 +155,11 @@ export function StrategyBuilder({ steps }: { steps: StrategyStep[] }) {
                   ))}
                 </dl>
                 <div className="mt-10 rounded-xl border border-gold/30 bg-gold/[0.05] p-5">
-                  <p className="kicker mb-2">Prototype</p>
+                  <p className="kicker mb-2">About this summary</p>
                   <p className="text-sm leading-relaxed text-silver">
-                    In a future version, this experience will generate a preliminary capability roadmap
-                    and point to relevant solutions from the portfolio. That workflow is being defined
-                    separately, so no recommendations are produced here. Your selections stay in this
-                    browser tab and are not sent anywhere.
+                    This summary frames a first conversation. It does not generate recommendations, a
+                    roadmap or a budget. Your selections stay in this browser tab and are not sent
+                    anywhere.
                   </p>
                 </div>
                 <div className="mt-8 flex flex-wrap gap-3">

@@ -97,7 +97,7 @@ export function briefPanels(story: BriefStory) {
           <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-ivory/90">{BRIEF_STATUS}</p>
         </div>
         <Block title="Proposed pilot">
-          <ol className={`grid gap-4 ${pilot.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+          <ol className={`grid gap-4 ${pilot.length === 1 ? "max-w-3xl" : pilot.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             {pilot.map((item, i) => (
               <li key={item} className="rounded-xl border border-line bg-navy/25 p-5">
                 <span className="font-mono text-[11px] tracking-[0.2em] text-gold">{pad(i)}</span>

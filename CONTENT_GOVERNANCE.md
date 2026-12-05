@@ -7,11 +7,10 @@ base require explicit approval before publication.
 
 1. Every content item in `src/content/` has `status: "draft"` until reviewed.
 2. Review the wording against the rules below.
-3. Change `status` to `"approved"`. Approved items lose their "Draft for approval" label and
-   become available to the AI Advisor.
-4. "Draft for approval" labels show on the staging server and are hidden on the public static
-   site (`brand.showDraftLabels`); the "Proposed capability" label shows on both. Approval
-   status is unaffected: only approved items reach the AI Advisor. Once everything intended for
+3. Change `status` to `"approved"`. Approved items become available to the AI Advisor.
+4. "Draft for approval" labels are switched off on every site (`brand.showDraftLabels`); the
+   "Proposed capability" label still shows. Approval status is unaffected: only approved items
+   reach the AI Advisor. Once everything intended for
    launch is approved, and only after indexing is authorized, set `SITE_INDEXABLE=true` and
    allow crawling in `public/robots.txt`.
 
