@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SolutionStory, StoryPoint } from "@/content/solution-stories";
+import type { ClassicStory, SolutionStory, StoryPoint } from "@/content/solution-stories";
 import { Icon } from "@/components/ui/Icon";
 
 /**
@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
  * (src/content/solution-stories.ts). Pages without a story never render these.
  */
 
-function Block({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
+export function Block({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
   return (
     <div className={`border-t border-line pt-5 ${className}`}>
       <h3 className="kicker mb-4">{title}</h3>
@@ -16,7 +16,7 @@ function Block({ title, children, className = "" }: { title: string; children: R
   );
 }
 
-function List({ items }: { items: string[] }) {
+export function List({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2.5">
       {items.map((item) => (
@@ -29,10 +29,10 @@ function List({ items }: { items: string[] }) {
   );
 }
 
-const pad = (i: number) => String(i + 1).padStart(2, "0");
+export const pad = (i: number) => String(i + 1).padStart(2, "0");
 
 /** Numbered steps joined by arrows: a row on wide screens, a column on phones. */
-function Flow({ steps, columns }: { steps: StoryPoint[]; columns: string }) {
+export function Flow({ steps, columns }: { steps: StoryPoint[]; columns: string }) {
   return (
     <ol className={`grid gap-3 ${columns}`}>
       {steps.map((step, i) => (
@@ -70,7 +70,7 @@ export function StoryCards({ story }: { story: SolutionStory }) {
 }
 
 /** Story-led content for the first three tabs. The advisor tab is unchanged. */
-export function storyPanels(story: SolutionStory) {
+export function storyPanels(story: ClassicStory) {
   const { businessOverview: overview, underTheHood: hood, evidence } = story;
   return {
     "business-overview": (

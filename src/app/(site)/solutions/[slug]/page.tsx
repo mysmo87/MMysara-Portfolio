@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SolutionDetailTabs } from "@/components/solutions/SolutionDetailTabs";
 import { SolutionMedia } from "@/components/solutions/SolutionMedia";
+import { sectionPanels } from "@/components/solutions/SectionStory";
 import { StoryCards, StoryContact, storyPanels } from "@/components/solutions/SolutionStory";
 import { DraftBadge } from "@/components/ui/DraftBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -60,6 +61,9 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
           <h1 className="mt-5 font-display text-5xl font-medium leading-[1.02] tracking-[-0.025em] md:text-7xl">
             {solution.name}
           </h1>
+          {story?.subtitle && (
+            <p className="mt-4 font-display text-2xl font-medium text-gold md:text-3xl">{story.subtitle}</p>
+          )}
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver">{story?.introduction ?? solution.valueStatement}</p>
           <DraftBadge status={solution.status} basis={solution.basis} className="mt-6" />
         </Reveal>
@@ -81,7 +85,7 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
           solution={solution}
           technologies={technologies}
           labels={story?.tabLabels}
-          panels={story ? storyPanels(story) : undefined}
+          panels={!story ? undefined : story.kind === "sections" ? sectionPanels(story) : storyPanels(story)}
         />
         <p className="mt-12 max-w-3xl border-l border-gold/40 pl-4 text-xs leading-relaxed text-muted">
           This page describes a proposed advisory capability and a potential implementation approach.
