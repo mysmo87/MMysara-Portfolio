@@ -36,6 +36,12 @@ jobs:
 
       - run: npm ci
 
+      - name: Install OCR tools for the knowledge-base tests
+        # Same packages as the Dockerfile; the scanned-PDF test needs them.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara poppler-utils
+
       - name: Unit tests
         run: npm test
 
