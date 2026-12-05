@@ -100,6 +100,7 @@ anything.
 | `brand.ts` | Name, title, monogram, headline, tagline, home cards, draft labels |
 | `domain-experience/*.ts` | Domain pages: headline, overview, sourced figures, challenges, architecture (nodes, flows, steps), external examples, outlook, optional licensed photo. Sources are listed once in `domain-experience/sources.ts` |
 | `navigation.ts` | Menu destinations |
+| `features.ts` | Phase switches that hide a feature from visitors without removing it |
 | `domains.ts`, `solutions.ts` | Operational domains and the 17 solutions, including all detail sections |
 | `technologies.ts` | Technology layers, vendors, capabilities and solution relevance |
 | `delivery-network.ts` | Regions, descriptions and map shading |
@@ -109,6 +110,19 @@ anything.
 | `news-sources.ts` | News feeds, category rules and ticker settings |
 | `advisor-faq.ts` | Frequently asked questions for the AI Advisor |
 | `contact.ts` | Contact channels and topics |
+
+### Phase switches
+
+`src/content/features.ts` hides whole features from visitors. For phase 1, Build Your AI
+Strategy (`strategyBuilder`) and Ask My AI Advisor (`aiAdvisor`) are switched off:
+
+- their menu entries are left out and the remaining items are renumbered 01 to 08;
+- `/build-your-strategy` and `/advisor` return "not found";
+- the floating advisor button, the "Ask My AI Advisor" tab on solution pages and the contact
+  page card are not shown;
+- the public `/api/advisor` endpoint answers 404 (the administration playground is unaffected).
+
+Nothing is deleted. Set a switch back to `true` to restore every entry point as it was.
 
 ### Solution imagery
 

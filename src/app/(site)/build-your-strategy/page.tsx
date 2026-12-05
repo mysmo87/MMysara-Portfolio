@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { StrategyBuilder } from "@/components/strategy/StrategyBuilder";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { strategySteps } from "@/content/strategy-builder";
+import { features } from "@/content/features";
 
-export const metadata: Metadata = { title: "Build Your AI Strategy" };
+// No title while hidden, so the "not found" response does not name the feature.
+export const metadata: Metadata = features.strategyBuilder ? { title: "Build Your AI Strategy" } : {};
 
 export default function BuildYourStrategyPage() {
+  // Hidden while its feature switch is off (features.ts); the page itself is kept.
+  if (!features.strategyBuilder) notFound();
   return (
     <>
       <PageIntro

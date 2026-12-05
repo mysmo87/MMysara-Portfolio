@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { brand } from "@/content/brand";
-import { navigation } from "@/content/navigation";
+import { visibleNavigation } from "@/content/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { LiveClock } from "./LiveClock";
 
@@ -16,6 +16,9 @@ interface MenuOverlayProps {
   open: boolean;
   onClose: () => void;
 }
+
+/** Menu entries visitors can reach (switched-off features are left out). */
+const navigation = visibleNavigation();
 
 export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
   const pathname = usePathname();

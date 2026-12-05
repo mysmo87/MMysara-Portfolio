@@ -1,6 +1,15 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST } from "@/app/api/advisor/route";
+import { GET, POST } from "@/app/api/advisor/route";
+
+// These tests cover the advisor as it behaves when switched on; the phase
+// switch itself is tested at the end of the file.
+const switches = vi.hoisted(() => ({ aiAdvisor: true, strategyBuilder: true }));
+vi.mock("@/content/features", () => ({ features: switches }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {},
+}));
 
 const req = (body: unknown, headers: Record<string, string> = {}) =>
   new NextRequest("http://localhost:3000/api/advisor", {
@@ -35,5 +44,22 @@ describe("POST /api/advisor", () => {
     expect((await POST(req("{not json"))).status).toBe(400);
     expect((await POST(req({ messages: [] }))).status).toBe(400);
     expect((await POST(req(valid, { "content-type": "text/plain" }))).status).toBe(415);
+  });
+});
+
+describe("/api/advisor while the AI Advisor is switched off", () => {
+  afterEach(() => {
+    switches.aiAdvisor = true;
+    vi.unstubAllEnvs();
+  });
+
+  it("answers not found to visitors and never reaches the provider", async () => {
+    switches.aiAdvisor = false;
+    vi.stubEnv("ADVISOR_PROVIDER", "anthropic");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-placeholder");
+    expect((await GET()).status).toBe(404);
+    const res = await POST(req(valid));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });

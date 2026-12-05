@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { Solution } from "@/content/types";
 import { AdvisorChat } from "@/components/advisor/AdvisorChat";
 import { Icon } from "@/components/ui/Icon";
+import { features } from "@/content/features";
 
 const TABS = [
   { id: "business-overview", label: "Business Overview", number: "01" },
@@ -15,6 +16,9 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+/** Tabs visitors see: the advisor tab only while the AI Advisor switch is on (features.ts). */
+const VISIBLE_TABS = TABS.filter((t) => t.id !== "ask-my-ai-advisor" || features.aiAdvisor);
 
 interface Props {
   solution: Solution;
@@ -56,7 +60,7 @@ export function SolutionDetailTabs({ solution, technologies, labels, panels: cus
   useEffect(() => {
     const fromHash = () => {
       const hash = window.location.hash.replace("#", "");
-      if (TABS.some((t) => t.id === hash)) setActive(hash as TabId);
+      if (VISIBLE_TABS.some((t) => t.id === hash)) setActive(hash as TabId);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -70,15 +74,15 @@ export function SolutionDetailTabs({ solution, technologies, labels, panels: cus
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const index = TABS.findIndex((t) => t.id === active);
+    const index = VISIBLE_TABS.findIndex((t) => t.id === active);
     let next = index;
-    if (e.key === "ArrowRight") next = (index + 1) % TABS.length;
-    else if (e.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
+    if (e.key === "ArrowRight") next = (index + 1) % VISIBLE_TABS.length;
+    else if (e.key === "ArrowLeft") next = (index - 1 + VISIBLE_TABS.length) % VISIBLE_TABS.length;
     else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = TABS.length - 1;
+    else if (e.key === "End") next = VISIBLE_TABS.length - 1;
     else return;
     e.preventDefault();
-    select(TABS[next].id, true);
+    select(VISIBLE_TABS[next].id, true);
   };
 
   const { overview, underTheHood: hood, blueprint } = solution;
@@ -208,7 +212,7 @@ export function SolutionDetailTabs({ solution, technologies, labels, panels: cus
         onKeyDown={onKeyDown}
         className="flex gap-1 overflow-x-auto border-b border-line"
       >
-        {TABS.map((t) => {
+        {VISIBLE_TABS.map((t) => {
           const selected = t.id === active;
           return (
             <button

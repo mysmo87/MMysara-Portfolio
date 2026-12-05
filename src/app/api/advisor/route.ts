@@ -1,6 +1,7 @@
 import { connection, type NextRequest } from "next/server";
 import { domainById } from "@/content/domains";
 import { solutionBySlug } from "@/content/solutions";
+import { features } from "@/content/features";
 import type { DomainId } from "@/content/types";
 import { buildAdvisorActions } from "@/server/advisor/actions";
 import { advisorConfig, isConfigured } from "@/server/advisor/config";
@@ -63,9 +64,17 @@ async function status(): Promise<AdvisorStatus> {
   };
 }
 
+/**
+ * While the AI Advisor switch is off (features.ts) the public endpoint answers
+ * as if it did not exist. The administration playground has its own route and
+ * is not affected.
+ */
+const hidden = () => Response.json({ error: "Not found." }, { status: 404, headers: noStore });
+
 /** Reports whether the advisor is live or in its prototype state. */
 export async function GET() {
   await connection();
+  if (!features.aiAdvisor) return hidden();
   return Response.json(await status(), { headers: noStore });
 }
 
@@ -84,6 +93,7 @@ function sameOrigin(request: NextRequest): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  if (!features.aiAdvisor) return hidden();
   if (!sameOrigin(request)) return fail(403, "forbidden", "Cross-origin requests are not accepted.");
   if (!request.headers.get("content-type")?.includes("application/json")) {
     return fail(415, "invalid_request", "Expected a JSON request.");

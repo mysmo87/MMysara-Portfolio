@@ -3,7 +3,7 @@
 // build and restored afterwards, so they are never part of the public site.
 // Usage: NEXT_PUBLIC_BASE_PATH=/repo-name npm run build:static
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 
 const parkDir = ".api-routes-parked";
@@ -26,4 +26,14 @@ try {
 } finally {
   for (const [original, target] of parked) renameSync(target, original);
   execSync(`rm -rf ${parkDir}`);
+}
+
+// Pages whose feature switch is off (src/content/features.ts) render "not found".
+// Leave them out of the export as well, so GitHub Pages answers with a real 404.
+const featureRoutes = { strategyBuilder: "build-your-strategy", aiAdvisor: "advisor" };
+const featureSource = readFileSync("src/content/features.ts", "utf8");
+for (const [feature, route] of Object.entries(featureRoutes)) {
+  const match = featureSource.match(new RegExp(`\\b${feature}:\\s*(true|false)\\b`));
+  if (!match) throw new Error(`Feature switch "${feature}" not found in src/content/features.ts`);
+  if (match[1] === "false") rmSync(path.join("out", route), { recursive: true, force: true });
 }

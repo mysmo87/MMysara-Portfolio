@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdvisorChat } from "@/components/advisor/AdvisorChat";
 import { AdvisorFullScreen } from "@/components/advisor/AdvisorFullScreen";
 import { solutions } from "@/content/solutions";
+import { features } from "@/content/features";
 
-export const metadata: Metadata = { title: "Ask My AI Advisor" };
+// No title while hidden, so the "not found" response does not name the feature.
+export const metadata: Metadata = features.aiAdvisor ? { title: "Ask My AI Advisor" } : {};
 
 const solutionNames = Object.fromEntries(solutions.map((s) => [s.slug, s.name]));
 
 export default function AdvisorPage() {
+  // Hidden while its feature switch is off (features.ts); the page itself is kept.
+  if (!features.aiAdvisor) notFound();
   return (
     <section className="mx-auto flex h-[calc(100dvh-var(--chrome-h))] w-full max-w-[1600px] flex-col px-4 pb-6 pt-6 md:px-12 xl:px-20">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">

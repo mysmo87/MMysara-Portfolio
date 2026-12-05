@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { brand } from "@/content/brand";
 import { contact } from "@/content/contact";
+import { features } from "@/content/features";
 
 export const metadata: Metadata = { title: "Get in Touch" };
 
@@ -65,13 +66,15 @@ export default function ContactPage() {
               ))}
             </ul>
           </div>
-          <Link href="/advisor" className="group flex items-center justify-between rounded-2xl border border-gold/30 p-6 transition-colors hover:border-gold/70 md:p-8">
-            <span>
-              <span className="kicker block">Prefer to start with a question?</span>
-              <span className="mt-3 block font-display text-3xl font-medium text-ivory">Ask My AI Advisor</span>
-            </span>
-            <Icon name="arrow-right" size={22} className="text-gold transition-transform group-hover:translate-x-1.5" />
-          </Link>
+          {features.aiAdvisor && (
+            <Link href="/advisor" className="group flex items-center justify-between rounded-2xl border border-gold/30 p-6 transition-colors hover:border-gold/70 md:p-8">
+              <span>
+                <span className="kicker block">Prefer to start with a question?</span>
+                <span className="mt-3 block font-display text-3xl font-medium text-ivory">Ask My AI Advisor</span>
+              </span>
+              <Icon name="arrow-right" size={22} className="text-gold transition-transform group-hover:translate-x-1.5" />
+            </Link>
+          )}
         </div>
       </section>
     </>

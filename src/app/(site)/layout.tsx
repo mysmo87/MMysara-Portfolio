@@ -2,8 +2,9 @@ import { AdvisorLauncher } from "@/components/advisor/AdvisorLauncher";
 import { CinematicBackdrop } from "@/components/shell/CinematicBackdrop";
 import { NewsTicker } from "@/components/shell/NewsTicker";
 import { SiteHeader } from "@/components/shell/SiteHeader";
+import { features } from "@/content/features";
 
-/** Public website chrome: cinematic backdrop, news ticker, header and advisor launcher. */
+/** Public website chrome: cinematic backdrop, news ticker, header and (when switched on) the advisor launcher. */
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -21,7 +22,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
       </div>
-      <AdvisorLauncher />
+      {features.aiAdvisor && <AdvisorLauncher />}
     </>
   );
 }
