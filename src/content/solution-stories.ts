@@ -13,14 +13,18 @@
  * Readiness (composable sections). Same rules as solutions.ts: no client
  * names, no personnel data, no implied deployment, and no results presented
  * as achieved.
+ *
+ * The remaining 15 pages use the brief layout in solution-stories-rollout.ts.
  */
+
+import { briefStories, type BriefStory } from "./solution-stories-rollout";
 
 export interface StoryPoint {
   title: string;
   text: string;
 }
 
-interface StoryBase {
+export interface StoryBase {
   slug: string;
   /** Short line shown directly under the title. */
   subtitle?: string;
@@ -88,7 +92,7 @@ export interface ClassicStory extends StoryBase {
   };
 }
 
-export type SolutionStory = ClassicStory | SectionStory;
+export type SolutionStory = ClassicStory | SectionStory | BriefStory;
 
 export const solutionStories: SolutionStory[] = [
   {
@@ -515,4 +519,5 @@ export const solutionStories: SolutionStory[] = [
   },
 ];
 
-export const storyFor = (slug: string) => solutionStories.find((s) => s.slug === slug);
+export const storyFor = (slug: string): SolutionStory | undefined =>
+  solutionStories.find((s) => s.slug === slug) ?? briefStories.find((s) => s.slug === slug);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { briefPanels } from "@/components/solutions/BriefStory";
 import { SolutionDetailTabs } from "@/components/solutions/SolutionDetailTabs";
 import { SolutionMedia } from "@/components/solutions/SolutionMedia";
 import { sectionPanels } from "@/components/solutions/SectionStory";
@@ -85,7 +86,15 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
           solution={solution}
           technologies={technologies}
           labels={story?.tabLabels}
-          panels={!story ? undefined : story.kind === "sections" ? sectionPanels(story) : storyPanels(story)}
+          panels={
+            !story
+              ? undefined
+              : story.kind === "sections"
+                ? sectionPanels(story)
+                : story.kind === "brief"
+                  ? briefPanels(story)
+                  : storyPanels(story)
+          }
         />
         <p className="mt-12 max-w-3xl border-l border-gold/40 pl-4 text-xs leading-relaxed text-muted">
           This page describes a proposed advisory capability and a potential implementation approach.
