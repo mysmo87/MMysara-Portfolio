@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { StrategyStep } from "@/content/strategy-builder";
 import { Icon } from "@/components/ui/Icon";
 
@@ -20,6 +20,22 @@ export function StrategyBuilder({ steps }: { steps: StrategyStep[] }) {
   const total = steps.length + 1; // final summary step
   const isSummary = index === steps.length;
   const step = steps[index];
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Changing step only swaps the card's content. On phones the visitor is often
+  // scrolled down to Continue, so the next question would start above the
+  // screen (or, from the step list, below it): bring the card's top back into
+  // view, just under the sticky header (its scroll margin).
+  const go = (next: number) => {
+    setIndex(next);
+    const card = cardRef.current;
+    if (!card) return;
+    const top = card.getBoundingClientRect().top;
+    const margin = parseFloat(getComputedStyle(card).scrollMarginTop) || 0;
+    if (top < margin || top > window.innerHeight * 0.75) {
+      card.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
+  };
 
   const toggle = (s: StrategyStep, value: string) => {
     setAnswers((prev) => {
@@ -46,7 +62,7 @@ export function StrategyBuilder({ steps }: { steps: StrategyStep[] }) {
                 <li key={s.id}>
                   <button
                     type="button"
-                    onClick={() => setIndex(i)}
+                    onClick={() => go(i)}
                     aria-current={active ? "step" : undefined}
                     className={`flex w-full items-center gap-4 border-l px-4 py-2.5 text-left text-sm transition-colors ${
                       active ? "border-gold text-ivory" : "border-line text-muted hover:text-silver"
@@ -69,7 +85,7 @@ export function StrategyBuilder({ steps }: { steps: StrategyStep[] }) {
       </nav>
 
       {/* Step content */}
-      <div className="glass min-h-[460px] rounded-2xl border border-gold/20 p-6 md:p-10">
+      <div ref={cardRef} className="glass min-h-[460px] scroll-mt-[calc(var(--chrome-h)+16px)] rounded-2xl border border-gold/20 p-6 md:p-10">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={isSummary ? "summary" : step.id}
@@ -163,7 +179,7 @@ export function StrategyBuilder({ steps }: { steps: StrategyStep[] }) {
         <div className="mt-10 flex items-center justify-between border-t border-line pt-6">
           <button
             type="button"
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
+            onClick={() => go(Math.max(0, index - 1))}
             disabled={index === 0}
             className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-silver transition-colors hover:text-gold disabled:opacity-30"
           >
@@ -174,7 +190,7 @@ export function StrategyBuilder({ steps }: { steps: StrategyStep[] }) {
           </span>
           <button
             type="button"
-            onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
+            onClick={() => go(Math.min(total - 1, index + 1))}
             disabled={isSummary}
             className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-silver transition-colors hover:text-gold disabled:opacity-30"
           >
