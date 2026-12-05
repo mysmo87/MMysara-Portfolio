@@ -129,9 +129,7 @@ export const briefStories: BriefStory[] = [
       notes: [
         "Where separately authorized, specialist examiners can use a restricted queue to review text, image, and video evidence already held under lawful authority and securely share verified findings with safeguarding staff.",
       ],
-      boundaries: [
-        "The public example uses fictional, non-graphic records only. The portfolio should show only the workflow and safeguards, never evidence, case details, or example images.",
-      ],
+      boundaries: ["The public example uses fictional, non-graphic records only."],
     },
     hood: {
       flow: ["Authorized referral metadata", "Restricted review queue", "Safeguarding decision and referral", "Auditable follow-up"],
@@ -272,9 +270,6 @@ export const briefStories: BriefStory[] = [
         "A cluster of delayed flights converges.",
         "The manager compares opening one lane with reallocating staff from another zone, checks minimum coverage and accessibility, and sees what changes if arrivals move again.",
       ],
-      notes: [
-        "Show staffing and smart-gate availability separately so the manager can compare an extra staffed counter with a change to gate capacity.",
-      ],
     },
     hood: {
       flow: [
@@ -345,10 +340,7 @@ export const briefStories: BriefStory[] = [
         "Comparable scenarios",
         "Supervised operational trial",
       ],
-      principles: [
-        "Show assumptions and separate observed from simulated figures.",
-        "Unlike the passenger-flow page, focus on system-wide layout and disruption scenarios rather than near-term rosters.",
-      ],
+      principles: ["Show assumptions and separate observed from simulated figures."],
     },
     pilot: [
       "Calibrate against one period and validate against another, including a known disruption if approved data exist.",
@@ -496,10 +488,6 @@ export const briefStories: BriefStory[] = [
         "During a heavy-rain event, the officer sees observed impacts separately from forecast hotspots.",
         "A conflicting sensor reading becomes a verification task with an owner and a time, while authorized leaders decide whether to pre-position resources or issue a communication.",
       ],
-      notes: [
-        "Use a flood example to distinguish current impacts, a near-term outlook, and longer-horizon scenario planning for infrastructure and response capacity.",
-      ],
-      boundaries: ["Do not promise a specific lead time before local validation."],
     },
     hood: {
       flow: [

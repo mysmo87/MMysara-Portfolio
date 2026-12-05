@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import type { DeliveryRegion } from "@/content/types";
+import { useReducedMotionAfterHydration } from "@/lib/reduced-motion";
 import worldDots from "@/content/generated/world-dots.json";
 
 interface Props {
@@ -14,6 +15,8 @@ type Dot = [number, number, string];
 
 export function DeliveryMap({ regions, note }: Props) {
   const reduce = useReducedMotion();
+  // The pulsing marker is rendered, so it waits for hydration (src/lib/reduced-motion.ts).
+  const reduceRendered = useReducedMotionAfterHydration();
   const [selectedId, setSelectedId] = useState(regions[0]?.id ?? "");
   const [hoverId, setHoverId] = useState<string | null>(null);
   const selected = regions.find((r) => r.id === selectedId) ?? regions[0];
@@ -84,7 +87,7 @@ export function DeliveryMap({ regions, note }: Props) {
                   style={{ left: `${(r.label.x / width) * 100}%`, top: `${(r.label.y / height) * 100}%` }}
                 >
                   <span className="relative flex h-4 w-4 items-center justify-center">
-                    {active && !reduce && (
+                    {active && !reduceRendered && (
                       <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 [animation-duration:2.4s]" />
                     )}
                     <span className={`h-2.5 w-2.5 rotate-45 border ${active ? "border-gold bg-gold" : "border-gold/70 bg-midnight group-hover:bg-gold/60"}`} />

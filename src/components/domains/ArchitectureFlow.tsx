@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { ArchLane, ArchNode, Architecture } from "@/content/domain-experience";
+import { useReducedMotionAfterHydration } from "@/lib/reduced-motion";
 
 const STEP_MS = 5200;
 const VW = 1000;
@@ -98,7 +98,7 @@ export function ArchitectureFlow({
   solutionNames: Record<string, string>;
   autoplay?: boolean;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionAfterHydration();
   const placed = useMemo(() => layout(architecture.nodes), [architecture.nodes]);
   const byId = useMemo(() => Object.fromEntries(placed.map((n) => [n.id, n])), [placed]);
   const steps = architecture.steps;

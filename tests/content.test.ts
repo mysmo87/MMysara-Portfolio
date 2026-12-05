@@ -61,3 +61,29 @@ describe("content integrity", () => {
     ]);
   });
 });
+
+describe("draft labels", () => {
+  // "Draft for approval" is preview wording: shown on staging, hidden on the public static site.
+  const brandWith = async (staticExport: string | undefined) => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const previous = process.env.NEXT_PUBLIC_STATIC_EXPORT;
+    if (staticExport === undefined) delete process.env.NEXT_PUBLIC_STATIC_EXPORT;
+    else process.env.NEXT_PUBLIC_STATIC_EXPORT = staticExport;
+    try {
+      return (await import("@/content/brand")).brand;
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_STATIC_EXPORT;
+      else process.env.NEXT_PUBLIC_STATIC_EXPORT = previous;
+      vi.resetModules();
+    }
+  };
+
+  it("shows them on the server (staging) build", async () => {
+    expect((await brandWith(undefined)).showDraftLabels).toBe(true);
+  });
+
+  it("hides them on the public static build", async () => {
+    expect((await brandWith("true")).showDraftLabels).toBe(false);
+  });
+});

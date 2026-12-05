@@ -5,15 +5,14 @@ import { motion, useReducedMotion } from "motion/react";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function HeroHeadline({ lead, accent, tagline }: { lead: string; accent: string; tagline: string }) {
+  // Server and client render the same start state; reduced motion only makes
+  // the entrance instant. See src/lib/reduced-motion.ts.
   const reduce = useReducedMotion();
-  const rise = (delay: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 24, filter: "blur(6px)" },
-          animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-          transition: { duration: 1.1, delay, ease },
-        };
+  const rise = (delay: number) => ({
+    initial: { opacity: 0, y: 24, filter: "blur(6px)" },
+    animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+    transition: reduce ? { duration: 0 } : { duration: 1.1, delay, ease },
+  });
 
   return (
     <div>
@@ -28,13 +27,9 @@ export function HeroHeadline({ lead, accent, tagline }: { lead: string; accent: 
       <motion.div
         aria-hidden="true"
         className="gold-rule mt-5 w-[min(540px,72%)] origin-left md:mt-6"
-        {...(reduce
-          ? {}
-          : {
-              initial: { scaleX: 0, opacity: 0 },
-              animate: { scaleX: 1, opacity: 1 },
-              transition: { duration: 1.4, delay: 0.55, ease },
-            })}
+        initial={{ scaleX: 0, opacity: 0 }}
+        animate={{ scaleX: 1, opacity: 1 }}
+        transition={reduce ? { duration: 0 } : { duration: 1.4, delay: 0.55, ease }}
       />
       <motion.p
         {...rise(0.7)}

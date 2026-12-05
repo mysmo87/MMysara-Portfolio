@@ -9,8 +9,11 @@ base require explicit approval before publication.
 2. Review the wording against the rules below.
 3. Change `status` to `"approved"`. Approved items lose their "Draft for approval" label and
    become available to the AI Advisor.
-4. Once everything intended for launch is approved, set `brand.showDraftLabels` to `false`
-   (optional) and, only after deployment is authorized, `SITE_INDEXABLE=true`.
+4. "Draft for approval" labels show on the staging server and are hidden on the public static
+   site (`brand.showDraftLabels`); the "Proposed capability" label shows on both. Approval
+   status is unaffected: only approved items reach the AI Advisor. Once everything intended for
+   launch is approved, and only after indexing is authorized, set `SITE_INDEXABLE=true` and
+   allow crawling in `public/robots.txt`.
 
 Solutions also carry `basis`: `"proposed"` for advisory capabilities and potential implementation
 approaches, `"demonstrated"` only for experience that has been verified and approved for

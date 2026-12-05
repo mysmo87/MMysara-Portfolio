@@ -1,3 +1,5 @@
+import { isStaticDeployment } from "@/lib/deployment";
+
 /**
  * Personal branding. Edit here to change names, titles and headline copy
  * across the whole site.
@@ -11,8 +13,11 @@ export const brand = {
   tagline: "From Vision to Operational Impact.",
   metaDescription:
     "Independent strategic advisory in law enforcement intelligence, artificial intelligence and public safety transformation.",
-  /** Shows "Draft" labels on unapproved content. Keep true until approval. */
-  showDraftLabels: true,
+  /**
+   * Shows "Draft for approval" labels on unapproved content. Preview wording:
+   * shown on staging, hidden on the public static site (GitHub Pages).
+   */
+  showDraftLabels: !isStaticDeployment,
 } as const;
 
 export const homeCards = [

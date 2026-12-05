@@ -1,8 +1,8 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { newsEndpoint } from "@/lib/deployment";
+import { useReducedMotionAfterHydration } from "@/lib/reduced-motion";
 import type { NewsFeedResponse, NewsItem } from "@/lib/news-types";
 
 const PIXELS_PER_SECOND = 42;
@@ -74,7 +74,7 @@ function StatusDot({ status }: { status: NewsFeedResponse["status"] | "loading" 
 export function NewsTicker() {
   const [feed, setFeed] = useState<NewsFeedResponse | null>(null);
   const [failed, setFailed] = useState(false);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionAfterHydration();
   const groupRef = useRef<HTMLUListElement>(null);
   const [duration, setDuration] = useState(120);
 

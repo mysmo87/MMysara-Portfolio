@@ -253,6 +253,21 @@ describe("solution stories (rollout of the remaining 15 pages)", () => {
     }
   });
 
+  it("leaves out the build-note sentences removed before the public launch", () => {
+    const text = allText(briefStories).join("\n");
+    for (const removed of [
+      "Show staffing and smart-gate availability separately",
+      "Unlike the passenger-flow page",
+      "Use a flood example to distinguish",
+      "Do not promise a specific lead time",
+      "The portfolio should show only the workflow and safeguards",
+    ]) {
+      expect(text, removed).not.toContain(removed);
+    }
+    // The sentence that shared a callout with a removed one stays.
+    expect(text).toContain("The public example uses fictional, non-graphic records only.");
+  });
+
   it("keeps the content guardrails", () => {
     for (const s of briefStories) {
       const text = allText(s).join("\n");
