@@ -43,7 +43,10 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
       Array.from(
         panelRef.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [],
       );
-    requestAnimationFrame(() => focusables()[1]?.focus());
+    // Focus the dialog itself, not its first link: on phones a focused link
+    // shows a focus outline the visitor never asked for. Tab still moves into
+    // the menu, and screen readers announce the dialog.
+    requestAnimationFrame(() => panelRef.current?.focus());
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -56,7 +59,10 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
       if (items.length === 0) return;
       const first = items[0];
       const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      if (document.activeElement === panelRef.current) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -82,8 +88,9 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
           id="site-menu"
           role="dialog"
           aria-modal="true"
+          tabIndex={-1}
           aria-label="Site navigation"
-          className="fixed inset-0 z-[60] overflow-y-auto bg-abyss/92 backdrop-blur-xl"
+          className="fixed inset-0 z-[60] overflow-y-auto bg-abyss/92 outline-none backdrop-blur-xl"
           initial={reduce ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0 }}
@@ -102,7 +109,7 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
               </button>
             </div>
 
-            <div className="mt-10 grid flex-1 gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
+            <div className="mt-6 grid flex-1 gap-12 md:mt-10 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
               <nav aria-label="Primary">
                 <ol className="border-t border-line">
                   {navigation.map((item, i) => {
@@ -119,13 +126,13 @@ export function MenuOverlay({ open, onClose }: MenuOverlayProps) {
                         <Link
                           href={item.href}
                           aria-current={active ? "page" : undefined}
-                          className="group flex items-baseline gap-6 py-4 md:py-5"
+                          className="group flex items-baseline gap-6 py-3 md:py-5"
                         >
                           <span className="font-mono text-xs tracking-[0.2em] text-gold/70">
                             {item.number}
                           </span>
                           <span
-                            className={`font-display text-2xl font-normal tracking-[-0.02em] transition-colors md:text-[2.1rem] ${
+                            className={`font-display text-xl font-medium tracking-[-0.02em] transition-colors md:text-[2.1rem] ${
                               active ? "text-gold" : "text-ivory group-hover:text-gold"
                             }`}
                           >
