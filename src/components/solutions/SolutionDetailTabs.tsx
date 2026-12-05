@@ -19,6 +19,10 @@ type TabId = (typeof TABS)[number]["id"];
 interface Props {
   solution: Solution;
   technologies: { id: string; name: string; layer: string }[];
+  /** Optional page-specific tab labels (tab ids and deep links stay the same). */
+  labels?: Partial<Record<TabId, string>>;
+  /** Optional page-specific panels; tabs without one use the default content. */
+  panels?: Partial<Record<TabId, ReactNode>>;
 }
 
 function Block({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
@@ -43,7 +47,7 @@ function List({ items }: { items: string[] }) {
   );
 }
 
-export function SolutionDetailTabs({ solution, technologies }: Props) {
+export function SolutionDetailTabs({ solution, technologies, labels, panels: customPanels }: Props) {
   const [active, setActive] = useState<TabId>("business-overview");
   const reduce = useReducedMotion();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -224,7 +228,7 @@ export function SolutionDetailTabs({ solution, technologies }: Props) {
               }`}
             >
               <span className="font-mono text-[10px] tracking-[0.2em] text-gold/80">{t.number}</span>
-              <span className="text-sm md:text-[15px]">{t.label}</span>
+              <span className="text-sm md:text-[15px]">{labels?.[t.id] ?? t.label}</span>
               {selected && (
                 <motion.span
                   layoutId="tab-underline"
@@ -250,7 +254,7 @@ export function SolutionDetailTabs({ solution, technologies }: Props) {
           exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
-          {panels[active]}
+          {customPanels?.[active] ?? panels[active]}
         </motion.div>
       </AnimatePresence>
     </div>

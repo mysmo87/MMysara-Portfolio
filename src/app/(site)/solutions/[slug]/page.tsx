@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SolutionDetailTabs } from "@/components/solutions/SolutionDetailTabs";
 import { SolutionMedia } from "@/components/solutions/SolutionMedia";
+import { StoryCards, StoryContact, storyPanels } from "@/components/solutions/SolutionStory";
 import { DraftBadge } from "@/components/ui/DraftBadge";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { domainById } from "@/content/domains";
+import { storyFor } from "@/content/solution-stories";
 import { solutionBySlug, solutionCode, solutions } from "@/content/solutions";
 import { technologiesForSolution } from "@/content/technologies";
 
@@ -31,6 +33,8 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
   const index = solutions.findIndex((s) => s.slug === solution.slug);
   const prev = solutions[(index - 1 + solutions.length) % solutions.length];
   const next = solutions[(index + 1) % solutions.length];
+  // Pilot: a first-person story replaces the default layout where one exists.
+  const story = storyFor(solution.slug);
   const technologies = technologiesForSolution(solution.slug).map((t) => ({
     id: t.id,
     name: t.name,
@@ -56,7 +60,7 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
           <h1 className="mt-5 font-display text-5xl font-medium leading-[1.02] tracking-[-0.025em] md:text-7xl">
             {solution.name}
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver">{solution.valueStatement}</p>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver">{story?.introduction ?? solution.valueStatement}</p>
           <DraftBadge status={solution.status} basis={solution.basis} className="mt-6" />
         </Reveal>
         <Reveal delay={0.15}>
@@ -66,8 +70,19 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
         </Reveal>
       </header>
 
+      {story && (
+        <section className="mx-auto mt-14 w-full max-w-[1600px] px-6 md:px-12 xl:px-20" aria-label="Challenge and intended outcome">
+          <StoryCards story={story} />
+        </section>
+      )}
+
       <section className="mx-auto mt-16 w-full max-w-[1600px] px-6 md:px-12 xl:px-20" aria-label="Solution details">
-        <SolutionDetailTabs solution={solution} technologies={technologies} />
+        <SolutionDetailTabs
+          solution={solution}
+          technologies={technologies}
+          labels={story?.tabLabels}
+          panels={story ? storyPanels(story) : undefined}
+        />
         <p className="mt-12 max-w-3xl border-l border-gold/40 pl-4 text-xs leading-relaxed text-muted">
           This page describes a proposed advisory capability and a potential implementation approach.
           It is not a product, does not describe a completed engagement, and remains subject to
@@ -100,6 +115,12 @@ export default async function SolutionPage(props: PageProps<"/solutions/[slug]">
           </Link>
         ))}
       </nav>
+
+      {story && (
+        <div className="mx-auto mt-20 w-full max-w-[1600px] px-6 md:px-12 xl:px-20">
+          <StoryContact story={story} />
+        </div>
+      )}
     </article>
   );
 }
