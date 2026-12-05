@@ -148,8 +148,10 @@ export function NewsTicker() {
       </p>
     );
   } else if (reduce) {
+    // "relative" keeps each headline's visually hidden label inside this
+    // scroll box; without it the labels widen the whole page.
     body = (
-      <div className="h-full overflow-x-auto">
+      <div className="relative h-full overflow-x-auto">
         <ul className="flex h-full items-center" aria-label="Latest headlines">
           {items.map((item) => (
             <Headline key={item.id} item={item} />
