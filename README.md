@@ -113,11 +113,13 @@ anything.
 
 ### Phase switches
 
-`src/content/features.ts` hides whole features from visitors. For phase 1, Build Your AI
-Strategy (`strategyBuilder`) and Ask My AI Advisor (`aiAdvisor`) are switched off:
+`src/content/features.ts` hides whole features from visitors. Execution Strategy
+(`executionStrategy`), Build Your AI Strategy (`strategyBuilder`) and Ask My AI Advisor
+(`aiAdvisor`) are switched off:
 
-- their menu entries are left out and the remaining items are renumbered 01 to 08;
-- `/build-your-strategy` and `/advisor` return "not found";
+- their menu entries are left out and the remaining items are renumbered 01 to 07;
+- `/execution-strategy`, `/build-your-strategy` and `/advisor` return "not found", and the
+  static export leaves them out;
 - the floating advisor button, the "Ask My AI Advisor" tab on solution pages and the contact
   page card are not shown;
 - the public `/api/advisor` endpoint answers 404 (the administration playground is unaffected).

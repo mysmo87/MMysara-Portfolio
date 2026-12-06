@@ -8,6 +8,8 @@
  * setting a switch back to `true` restores every entry point as it was.
  */
 export const features = {
+  /** 07 Execution Strategy: the /execution-strategy page and its menu entry. Hidden. */
+  executionStrategy: false,
   /** 08 Build Your AI Strategy: the /build-your-strategy page and its menu entry. Hidden for phase 1. */
   strategyBuilder: false,
   /**

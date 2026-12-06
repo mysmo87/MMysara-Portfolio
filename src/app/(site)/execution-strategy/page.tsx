@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ExecutionJourney } from "@/components/strategy/ExecutionJourney";
 import { DraftBadge } from "@/components/ui/DraftBadge";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { features } from "@/content/features";
 import { methodology, methodologyStatus } from "@/content/methodology";
 
-export const metadata: Metadata = { title: "Execution Strategy" };
+// No title while hidden, so the "not found" response does not name the page.
+export const metadata: Metadata = features.executionStrategy ? { title: "Execution Strategy" } : {};
 
 export default function ExecutionStrategyPage() {
+  // Hidden while its feature switch is off (features.ts); the page itself is kept.
+  if (!features.executionStrategy) notFound();
   return (
     <>
       <PageIntro

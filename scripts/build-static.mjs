@@ -30,7 +30,11 @@ try {
 
 // Pages whose feature switch is off (src/content/features.ts) render "not found".
 // Leave them out of the export as well, so GitHub Pages answers with a real 404.
-const featureRoutes = { strategyBuilder: "build-your-strategy", aiAdvisor: "advisor" };
+const featureRoutes = {
+  executionStrategy: "execution-strategy",
+  strategyBuilder: "build-your-strategy",
+  aiAdvisor: "advisor",
+};
 const featureSource = readFileSync("src/content/features.ts", "utf8");
 for (const [feature, route] of Object.entries(featureRoutes)) {
   const match = featureSource.match(new RegExp(`\\b${feature}:\\s*(true|false)\\b`));

@@ -4,7 +4,7 @@ import { GET, POST } from "@/app/api/advisor/route";
 
 // These tests cover the advisor as it behaves when switched on; the phase
 // switch itself is tested at the end of the file.
-const switches = vi.hoisted(() => ({ aiAdvisor: true, strategyBuilder: true }));
+const switches = vi.hoisted(() => ({ aiAdvisor: true, strategyBuilder: true, executionStrategy: true }));
 vi.mock("@/content/features", () => ({ features: switches }));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),

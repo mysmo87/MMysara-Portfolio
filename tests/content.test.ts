@@ -64,16 +64,17 @@ describe("content integrity", () => {
 });
 
 describe("phase switches", () => {
-  // Phase 1: Build Your AI Strategy (08) and Ask My AI Advisor (09) are hidden,
-  // not removed. Turning a switch back on in features.ts restores them.
-  it("keeps 08 and 09 hidden for phase 1", () => {
-    expect(features).toEqual({ strategyBuilder: false, aiAdvisor: false });
+  // Execution Strategy (07), Build Your AI Strategy (08) and Ask My AI Advisor (09)
+  // are hidden, not removed. Turning a switch back on in features.ts restores them.
+  it("keeps 07, 08 and 09 hidden", () => {
+    expect(features).toEqual({ executionStrategy: false, strategyBuilder: false, aiAdvisor: false });
   });
 
   it("leaves hidden items out of the menu and numbers the rest without gaps", () => {
     const visible = visibleNavigation();
     expect(visible.map((n) => n.label)).not.toContain("Build Your AI Strategy");
     expect(visible.map((n) => n.label)).not.toContain("Ask My AI Advisor");
+    expect(visible.map((n) => n.label)).not.toContain("Execution Strategy");
     expect(visible.map((n) => `${n.number} ${n.label}`)).toEqual([
       "01 Home",
       "02 My Vision",
@@ -81,17 +82,15 @@ describe("phase switches", () => {
       "04 Solution Portfolio",
       "05 Technology Ecosystem",
       "06 Global Delivery Network",
-      "07 Execution Strategy",
-      "08 Get in Touch",
+      "07 Get in Touch",
     ]);
   });
 
-  it("restores the full menu, numbered as before, when both are switched on", () => {
-    const all = visibleNavigation({ strategyBuilder: true, aiAdvisor: true });
+  it("restores the full menu, numbered as before, when every switch is on", () => {
+    const all = visibleNavigation({ executionStrategy: true, strategyBuilder: true, aiAdvisor: true });
     expect(all.map((n) => `${n.number} ${n.label}`)).toEqual(navigation.map((n) => `${n.number} ${n.label}`));
-    expect(visibleNavigation({ strategyBuilder: true, aiAdvisor: false }).map((n) => n.label)).toContain(
-      "Build Your AI Strategy",
-    );
+    const one = visibleNavigation({ executionStrategy: true, strategyBuilder: false, aiAdvisor: false });
+    expect(one.map((n) => `${n.number} ${n.label}`)).toContain("07 Execution Strategy");
   });
 });
 

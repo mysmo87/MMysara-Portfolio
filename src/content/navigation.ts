@@ -17,7 +17,7 @@ export const navigation: NavItem[] = [
   { number: "04", label: "Solution Portfolio", href: "/solutions", description: "17 solutions across six domains" },
   { number: "05", label: "Technology Ecosystem", href: "/ecosystem", description: "A vendor-agnostic, layered landscape" },
   { number: "06", label: "Global Delivery Network", href: "/ecosystem/delivery-network", description: "Potential delivery coverage" },
-  { number: "07", label: "Execution Strategy", href: "/execution-strategy", description: "From mission to measurable impact" },
+  { number: "07", label: "Execution Strategy", href: "/execution-strategy", description: "From mission to measurable impact", feature: "executionStrategy" },
   { number: "08", label: "Build Your AI Strategy", href: "/build-your-strategy", description: "Explore your starting point", feature: "strategyBuilder" },
   { number: "09", label: "Ask My AI Advisor", href: "/advisor", description: "A grounded conversation", feature: "aiAdvisor" },
   { number: "10", label: "Get in Touch", href: "/contact", description: "Start a conversation" },
